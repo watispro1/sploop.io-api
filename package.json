@@ -1,0 +1,91 @@
+{
+  "name": "sploop.io-api",
+  "version": "1.0.0",
+  "description": "All-in-one TypeScript modding, macro, HUD, and bot SDK for Sploop.io (ESM, CJS, and Tampermonkey browser bundle).",
+  "keywords": [
+    "sploop",
+    "sploop.io",
+    "sploop-api",
+    "modding",
+    "macros",
+    "userscript",
+    "tampermonkey",
+    "hud",
+    "websocket",
+    "game-api"
+  ],
+  "license": "MIT",
+  "author": "watispro1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/watispro1/sploop.io-api.git"
+  },
+  "bugs": {
+    "url": "https://github.com/watispro1/sploop.io-api/issues"
+  },
+  "homepage": "https://github.com/watispro1/sploop.io-api#readme",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.mjs",
+      "require": "./dist/core/index.cjs"
+    },
+    "./data": {
+      "types": "./dist/data/index.d.ts",
+      "import": "./dist/data/index.mjs",
+      "require": "./dist/data/index.cjs"
+    },
+    "./ws": {
+      "types": "./dist/ws/index.d.ts",
+      "import": "./dist/ws/index.mjs",
+      "require": "./dist/ws/index.cjs"
+    },
+    "./macros": {
+      "types": "./dist/macros/index.d.ts",
+      "import": "./dist/macros/index.mjs",
+      "require": "./dist/macros/index.cjs"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "import": "./dist/ui/index.mjs",
+      "require": "./dist/ui/index.cjs"
+    },
+    "./bot": {
+      "types": "./dist/bot/index.d.ts",
+      "import": "./dist/bot/index.mjs",
+      "require": "./dist/bot/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run test",
+    "prepublishOnly": "npm run check && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "happy-dom": "^21.0.4",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

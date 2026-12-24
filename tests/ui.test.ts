@@ -1,0 +1,114 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, vi } from "vitest";
+import { StorageManager } from "../src/core/index.js";
+import { OverlayRenderer, HudManager, MenuBuilder } from "../src/ui/index.js";
+
+describe("ui", () => {
+  it("OverlayRenderer converts world/screen coords and draws primitives onto a 2D context", () => {
+    const ctx: any = {
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      fillRect: vi.fn(),
+      strokeRect: vi.fn(),
+      fillText: vi.fn(),
+      strokeText: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      canvas: { width: 1000, height: 800 },
+    };
+    const renderer = new OverlayRenderer(ctx);
+    const screen = renderer.worldToScreen(150, 200, { x: 100, y: 200, zoom: 2 });
+    expect(screen).toEqual({ x: 600, y: 400 });
+    const world = renderer.screenToWorld(600, 400, { x: 100, y: 200, zoom: 2 });
+    expect(world).toEqual({ x: 150, y: 200 });
+
+    renderer.drawHealthBar(100, 100, 60, 8, 50, 100);
+    renderer.drawCrosshair(500, 400);
+    renderer.drawTracer(0, 0, 100, 100);
+    renderer.drawLabel(10, 20, "Player");
+    expect(ctx.fillRect).toHaveBeenCalled();
+    expect(ctx.stroke).toHaveBeenCalled();
+    expect(ctx.fillText).toHaveBeenCalled();
+  });
+
+  it("HudManager mounts isolated widgets, updates metrics, shows toasts, and unmounts cleanly", () => {
+    const storage = new StorageManager("hud-test");
+    const hud = new HudManager({ storage });
+    hud.mount();
+    hud.enableWidget("fps");
+    hud.enableWidget("ping");
+    hud.update({ fps: 144, ping: 32, cpsLeft: 12, cpsRight: 0 });
+    expect(document.body.textContent).toContain("144");
+    expect(document.body.textContent).toContain("32");
+    hud.toast("Hello Sploop");
+    expect(document.body.textContent).toContain("Hello Sploop");
+    hud.unmount();
+    expect(document.querySelector("[data-sploop-hud]")).toBeNull();
+  });
+
+  it("MenuBuilder persists toggle/slider/select controls via StorageManager and toggles visibility", () => {
+    const storage = new StorageManager("menu-test");
+    const menu = new MenuBuilder({ storage });
+    const onChange = vi.fn();
+    menu.addSection({
+      id: "general",
+      title: "General",
+      controls: [
+        { type: "toggle", key: "autoHeal", label: "Auto Heal", defaultValue: false, onChange },
+      ],
+    });
+    menu.mount();
+    menu.open();
+    expect(menu.isOpen()).toBe(true);
+    const checkbox = document.querySelector<HTMLInputElement>('[data-sploop-control="autoHeal"]');
+    expect(checkbox).not.toBeNull();
+    checkbox!.click();
+    expect(storage.get("menu:autoHeal", false)).toBe(true);
+    expect(onChange).toHaveBeenCalledWith(true);
+    menu.unmount();
+  });
+
+  it("HudManager removes window drag listeners on disableWidget and unmount", () => {
+    const addSpy = vi.spyOn(window, "addEventListener");
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+    const storage = new StorageManager("hud-leak-test");
+    const hud = new HudManager({ storage });
+    hud.mount();
+    hud.enableWidget("fps");
+    hud.disableWidget("fps");
+    hud.enableWidget("ping");
+    hud.unmount();
+
+    const addedMove = addSpy.mock.calls.filter(([t]) => t === "mousemove").length;
+    const removedMove = removeSpy.mock.calls.filter(([t]) => t === "mousemove").length;
+    const addedUp = addSpy.mock.calls.filter(([t]) => t === "mouseup").length;
+    const removedUp = removeSpy.mock.calls.filter(([t]) => t === "mouseup").length;
+    expect(removedMove).toBe(addedMove);
+    expect(removedUp).toBe(addedUp);
+    addSpy.mockRestore();
+    removeSpy.mockRestore();
+  });
+
+  it("MenuBuilder cleans up active keybind capture listener on unmount", () => {
+    const storage = new StorageManager("menu-kb-leak-test");
+    const onChange = vi.fn();
+    const menu = new MenuBuilder({ storage });
+    menu.addSection({
+      id: "binds",
+      title: "Binds",
+      controls: [{ type: "keybind", key: "spike", label: "Spike", defaultValue: "KeyV", onChange }],
+    });
+    menu.mount();
+    menu.open();
+    const btn = document.querySelector<HTMLButtonElement>('[data-sploop-control="spike"]')!;
+    btn.click(); // starts listening on window
+    menu.unmount();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyG" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
