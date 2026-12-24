@@ -2,7 +2,7 @@ import type { StorageManager } from "../core/storage.js";
 import type { Resources } from "../ws/world-state.js";
 
 export type HudTheme = "dark" | "light" | "glass";
-export type HudWidgetId = "fps" | "ping" | "cps" | "keystrokes" | "resources";
+export type HudWidgetId = "fps" | "ping" | "cps" | "keystrokes" | "resources" | "stats" | "coords";
 
 export interface HudMetrics {
   fps?: number;
@@ -11,6 +11,8 @@ export interface HudMetrics {
   cpsRight?: number;
   keysDown?: { w?: boolean; a?: boolean; s?: boolean; d?: boolean; space?: boolean };
   resources?: Resources;
+  stats?: { kills: number; deaths: number; kdRatio: number; currentStreak: number };
+  coords?: { x: number; y: number; nearbyCount?: number };
 }
 
 export interface HudManagerOptions {
@@ -31,6 +33,7 @@ export class HudManager {
   private toastContainer: HTMLDivElement | null = null;
   private readonly widgets = new Map<HudWidgetId, HTMLDivElement>();
   private readonly widgetCleanups = new Map<HudWidgetId, () => void>();
+  private readonly toastTimers = new Set<ReturnType<typeof setTimeout>>();
   private readonly enabled = new Set<HudWidgetId>();
 
   constructor(options: HudManagerOptions) {
@@ -67,6 +70,10 @@ export class HudManager {
   }
 
   unmount(): void {
+    for (const timer of this.toastTimers) {
+      clearTimeout(timer);
+    }
+    this.toastTimers.clear();
     for (const cleanup of this.widgetCleanups.values()) {
       cleanup();
     }
@@ -106,6 +113,29 @@ export class HudManager {
     }
   }
 
+  setWidgetPosition(id: HudWidgetId, x: number, y: number): void {
+    this.storage.set(`hud:pos:${id}`, { x, y });
+    const el = this.widgets.get(id);
+    if (el) {
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+    }
+  }
+
+  resetPositions(): void {
+    let idx = 0;
+    for (const id of this.widgets.keys()) {
+      const y = 16 + idx * 38;
+      this.storage.remove(`hud:pos:${id}`);
+      const el = this.widgets.get(id);
+      if (el) {
+        el.style.left = "16px";
+        el.style.top = `${y}px`;
+      }
+      idx++;
+    }
+  }
+
   update(metrics: HudMetrics): void {
     const fpsEl = this.widgets.get("fps");
     if (fpsEl && metrics.fps !== undefined) {
@@ -129,6 +159,17 @@ export class HudManager {
       const r = metrics.resources;
       resEl.textContent = `Food ${r.food} | Wood ${r.wood} | Stone ${r.stone} | Gold ${r.gold}`;
     }
+    const statsEl = this.widgets.get("stats");
+    if (statsEl && metrics.stats) {
+      const s = metrics.stats;
+      statsEl.textContent = `K/D: ${s.kills}/${s.deaths} (${s.kdRatio.toFixed(1)}) · Streak: ${s.currentStreak}`;
+    }
+    const coordsEl = this.widgets.get("coords");
+    if (coordsEl && metrics.coords) {
+      const c = metrics.coords;
+      const nearby = c.nearbyCount !== undefined ? ` · Nearby: ${c.nearbyCount}` : "";
+      coordsEl.textContent = `Pos: ${Math.round(c.x)}, ${Math.round(c.y)}${nearby}`;
+    }
   }
 
   toast(message: string, options: { durationMs?: number } = {}): void {
@@ -143,9 +184,11 @@ export class HudManager {
     this.toastContainer.appendChild(item);
 
     const duration = options.durationMs ?? 2500;
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      this.toastTimers.delete(timer);
       item.remove();
     }, duration);
+    this.toastTimers.add(timer);
   }
 
   private createWidgetElement(id: HudWidgetId): void {

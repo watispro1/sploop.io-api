@@ -80,10 +80,16 @@ function createInitialPlayer(): PlayerState {
   };
 }
 
+export interface WorldStateOptions {
+  maxChatHistory?: number;
+  getLastPingSentAt?: () => number;
+}
+
 export class WorldState {
   private readonly events: EventBus<Record<string, unknown>>;
   private readonly entities = new Map<number, Entity>();
   private readonly maxChatHistory: number;
+  private readonly getLastPingSentAt?: () => number;
   private localPlayer: PlayerState = createInitialPlayer();
   private leaderboard: LeaderboardEntry[] = [];
   private chatHistory: ChatMessage[] = [];
@@ -92,9 +98,14 @@ export class WorldState {
   private serverUrl: string | null = null;
   private unsubs: Array<() => void> = [];
 
-  constructor(events: EventBus<Record<string, unknown>>, maxChatHistory = 100) {
+  constructor(events: EventBus<Record<string, unknown>>, optionsOrMaxChat: number | WorldStateOptions = 100) {
     this.events = events;
-    this.maxChatHistory = maxChatHistory;
+    if (typeof optionsOrMaxChat === "number") {
+      this.maxChatHistory = optionsOrMaxChat;
+    } else {
+      this.maxChatHistory = optionsOrMaxChat.maxChatHistory ?? 100;
+      this.getLastPingSentAt = optionsOrMaxChat.getLastPingSentAt;
+    }
     this.attach();
   }
 
@@ -221,6 +232,29 @@ export class WorldState {
 
   getBuildings(): Entity[] {
     return this.getEntities().filter((e) => e.type === "building");
+  }
+
+  getTeammates(): Entity[] {
+    if (!this.localPlayer.clanId) return [];
+    return this.getPlayers().filter(
+      (e) => e.id !== this.localPlayer.id && e.clanId === this.localPlayer.clanId,
+    );
+  }
+
+  getMobs(): Entity[] {
+    return this.getEntities().filter((e) => e.type === "mob");
+  }
+
+  getProjectiles(): Entity[] {
+    return this.getEntities().filter((e) => e.type === "projectile");
+  }
+
+  getDistanceTo(target: { x: number; y: number }): number {
+    return Math.hypot(target.x - this.localPlayer.x, target.y - this.localPlayer.y);
+  }
+
+  getAngleTo(target: { x: number; y: number }): number {
+    return Math.atan2(target.y - this.localPlayer.y, target.x - this.localPlayer.x);
   }
 
   getNearestEntity(filter?: (entity: Entity) => boolean): Entity | undefined {
@@ -378,6 +412,11 @@ export class WorldState {
       case "PONG": {
         if (payload && typeof payload === "object" && typeof (payload as { rtt?: unknown }).rtt === "number") {
           this.setPing((payload as { rtt: number }).rtt);
+        } else if (this.getLastPingSentAt) {
+          const sentAt = this.getLastPingSentAt();
+          if (sentAt > 0) {
+            this.setPing(Date.now() - sentAt);
+          }
         }
         break;
       }
