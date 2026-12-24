@@ -1,7 +1,7 @@
 {
   "name": "sploop.io-api",
-  "version": "1.0.0",
-  "description": "All-in-one TypeScript modding, macro, HUD, and bot SDK for Sploop.io (ESM, CJS, and Tampermonkey browser bundle).",
+  "version": "2.0.0",
+  "description": "All-in-one TypeScript modding, macro, HUD, preset, and bot SDK for Sploop.io — built for both developers and AI coding assistants (ESM, CJS, and Tampermonkey bundle).",
   "keywords": [
     "sploop",
     "sploop.io",
@@ -12,18 +12,19 @@
     "tampermonkey",
     "hud",
     "websocket",
-    "game-api"
+    "game-api",
+    "llms-txt"
   ],
   "license": "MIT",
   "author": "watispro1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/watispro1/sploop.io-api.git"
+    "url": "git+https://github.com/watispro1/sploop.io-api.git"
   },
   "bugs": {
     "url": "https://github.com/watispro1/sploop.io-api/issues"
   },
-  "homepage": "https://github.com/watispro1/sploop.io-api#readme",
+  "homepage": "https://watispro1.github.io/sploop.io-api/",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
@@ -63,12 +64,20 @@
       "types": "./dist/bot/index.d.ts",
       "import": "./dist/bot/index.mjs",
       "require": "./dist/bot/index.cjs"
+    },
+    "./presets": {
+      "types": "./dist/presets/index.d.ts",
+      "import": "./dist/presets/index.mjs",
+      "require": "./dist/presets/index.cjs"
     }
   },
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "llms.txt",
+    "llms-full.txt",
+    "AI_GUIDE.md"
   ],
   "engines": {
     "node": ">=18.0.0"
