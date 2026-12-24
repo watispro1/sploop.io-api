@@ -1,0 +1,232 @@
+# sploop.io-api (v2.0.0) — Complete AI Reference (`llms-full.txt`)
+
+This file gives AI coding assistants (ChatGPT, Claude, Cursor, Copilot, Gemini) complete, exact knowledge of `sploop.io-api` v2.0.0 so generated Sploop.io mods compile and work on the first try without hallucinated APIs.
+
+---
+
+## 1. Installation & Boilerplate
+
+### Tampermonkey / Violentmonkey Userscript Template
+```js
+// ==UserScript==
+// @name         My Sploop.io Mod
+// @namespace    https://sploop.io/
+// @version      1.0.0
+// @description  Custom Sploop.io mod built with sploop.io-api
+// @match        *://sploop.io/*
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js
+// @grant        none
+// ==/UserScript==
+
+(function () {
+  "use strict";
+  const { createSploopAPI, Vec2, GameMath, StateMachine } = window.SploopAPI;
+
+  const api = createSploopAPI({
+    namespace: "my-sploop-mod",
+    hudTheme: "glass",          // "glass" | "dark" | "light"
+    menuToggleKey: "ShiftRight", // Press RightShift in-game to open settings
+    commandPrefix: "!",
+  }).start();
+
+  // Your mod code here...
+})();
+```
+
+### npm / TypeScript Bundler Template
+```ts
+import { createSploopAPI, Vec2, GameMath, StateMachine } from "sploop.io-api";
+
+const api = createSploopAPI({ hudTheme: "glass" }).start();
+```
+
+---
+
+## 2. Built-in Game Data Reference Names (`api.data`)
+
+Always resolve IDs dynamically via `api.data.getItemByName(name)` and `api.data.getHatByName(name)`.
+
+- **Weapons:** `"Tool Hammer"`, `"Sword"`, `"Spear"`, `"Katana"`, `"Great Axe"`, `"Stick"`, `"Bow"`, `"Crossbow"`, `"Musket"`, `"Shield"`
+- **Food:** `"Apple"`, `"Cookie"`
+- **Buildings:** `"Wood Wall"`, `"Castle Wall"`, `"Spike"`, `"Hard Spike"`, `"Windmill"`, `"Power Mill"`, `"Trap"`, `"Boost Pad"`, `"Turret"`, `"Platform"`, `"Teleporter"`
+- **Hats:** `"None"`, `"Bush Hat"`, `"Berserker"`, `"Jungle Gear"`, `"Crystal Gear"`, `"Spike Gear"`, `"Immunity Gear"`, `"Boost Hat"`, `"Apple Hat"`, `"Demolist"`, `"Shadow Hat"`
+
+---
+
+## 3. High-Level Presets (`api.presets`) — Recommended First Choice
+
+Every preset returns a `PresetHandle`: `{ enable(), disable(), isEnabled(), destroy() }`.
+
+```ts
+// 1. Legit HUD (FPS, Ping, CPS, Keystrokes, Resources, K/D Stats, Coords)
+api.presets.legitHud({
+  theme: "glass",
+  widgets: ["fps", "ping", "cps", "keystrokes", "resources", "stats", "coords"],
+  toastMessage: "HUD Ready!",
+});
+
+// 2. Auto-Heal when HP drops below threshold
+api.presets.autoHeal({
+  threshold: 70,
+  itemName: "Cookie",
+  cooldownMs: 120,
+  soundAlert: true,
+});
+
+// 3. One-Key Quick Place (Spike, Trap, Boost Pad, Windmill) + switch back to weapon
+api.presets.quickPlace({
+  key: "KeyV",
+  itemName: "Spike",
+  switchBackTo: "Katana",
+  delayMs: 45,
+  cooldownMs: 120,
+});
+
+// 4. Multi-Hat Hotkey Swapper
+api.presets.hatSwapper({
+  binds: {
+    KeyB: "Berserker",
+    KeyC: "Crystal Gear",
+    KeyN: "Boost Hat",
+  },
+  toast: true,
+});
+
+// 5. Canvas ESP / Visual Overlay (Tracers, Hitboxes, Health Bars, Weapon Range Ring)
+api.presets.espOverlay({
+  tracers: true,
+  hitboxes: true,
+  healthBars: true,
+  showNames: true,
+  rangeRing: 115,
+  enemyColor: "#ff4d6d",
+  allyColor: "#52c47d",
+});
+
+// 6. Auto-Respawn after death
+api.presets.autoRespawn({ name: "MyNickname", delayMs: 350 });
+
+// 7. Chat-Toggled Combat Bot Assistant ("!bot on" / "!bot off")
+api.presets.combatBot({
+  triggerCommand: "bot",
+  attackRange: 420,
+  healThreshold: 55,
+  foodItem: "Apple",
+});
+```
+
+---
+
+## 4. Fluent Mod Builder (`api.createMod`)
+
+Use `api.createMod()` to bundle settings, menu controls, keybinds, macros, HUD widgets, commands, and tick/render hooks with automatic cleanup:
+
+```ts
+api.createMod("pro-pack", "Pro Pack", "1.0.0")
+  .description("Custom crosshair, sound alerts, and burst macro")
+  .withHud("fps", "stats")
+  .withSetting("burstDelay", 85, {
+    type: "slider",
+    key: "burstDelay",
+    label: "Burst Delay (ms)",
+    min: 40,
+    max: 160,
+    step: 5,
+    defaultValue: 85,
+  })
+  .withMacro("burst", (b) => {
+    const berserker = api.data.getHatByName("Berserker")!;
+    const crystal = api.data.getHatByName("Crystal Gear")!;
+    b.equipHat(berserker.id).attack().delay(85).stopAttack().equipHat(crystal.id);
+  }, { cooldownMs: 250, concurrency: "restart" })
+  .withKeybind("burst-key", "Shift+KeyR", () => void api.macros.run("burst"))
+  .withCommand({
+    name: "stats",
+    permission: "self",
+    description: "Print session K/D in a toast",
+    handler: () => {
+      const s = api.stats.getSnapshot();
+      api.hud.toast(`Kills: ${s.kills} | Deaths: ${s.deaths} | Best Streak: ${s.bestStreak}`);
+    },
+  })
+  .onEnable(() => {
+    api.theme.setTransparentUi(true);
+    api.theme.setCustomCrosshair("tactical", "#52c47d", 12);
+    api.sound.play("success");
+  })
+  .register();
+```
+
+---
+
+## 5. Menu Controls (`api.menu.addSection`)
+
+Supported control types:
+- `{ type: "toggle", key, label, defaultValue: boolean, onChange?: (v: boolean) => void }`
+- `{ type: "slider", key, label, min, max, step?, defaultValue: number, onChange?: (v: number) => void }`
+- `{ type: "select", key, label, options: string[], defaultValue: string, onChange?: (v: string) => void }`
+- `{ type: "text", key, label, defaultValue: string, onChange?: (v: string) => void }`
+- `{ type: "color", key, label, defaultValue: string, onChange?: (v: string) => void }`
+- `{ type: "keybind", key, label, defaultValue: string, onChange?: (combo: string) => void }`
+- `{ type: "button", label, onClick: () => void }`
+- `{ type: "divider", label?: string }`
+
+---
+
+## 6. Inspecting & Patching Live Sploop.io Packets (`api.debugger`, `api.packets`, `api.codec`)
+
+```ts
+// Record & log live packets to browser DevTools console
+api.debugger.enableConsoleLog({ direction: "in" });
+console.log(api.debugger.getStats());
+
+// Override opcodes if Sploop.io updates
+api.packets.override({ ATTACK: 19, EQUIP_HAT: 24 });
+
+// Register custom binary encoder / decoder
+api.codec.registerEncoder("ANGLE", (opcode, payload) => {
+  const { angle } = payload as { angle: number };
+  return new Uint8Array([opcode, Math.round(angle * 40) & 0xff]);
+});
+
+// Intercept, transform, or cancel outgoing/incoming packets
+api.socket.addOutgoingInterceptor((pkt) => {
+  if (pkt.type === "CHAT" && String((pkt.payload as any)?.message).includes("badword")) {
+    return null; // cancels packet
+  }
+  return pkt;
+});
+```
+
+---
+
+## 7. Bot Math & Custom State Machine (`Vec2`, `GameMath`, `StateMachine`)
+
+```ts
+const fsm = new StateMachine<typeof api>()
+  .addState({
+    name: "chase",
+    onTick(_dt, ctx) {
+      const me = ctx.world.getLocalPlayer();
+      const target = ctx.targets.select({ types: ["player"], excludeClan: true, sortBy: "nearest" });
+      if (!target) return;
+      const lead = GameMath.predictPosition(
+        new Vec2(target.x, target.y),
+        new Vec2(target.vx ?? 0, target.vy ?? 0),
+        900,
+        new Vec2(me.x, me.y)
+      );
+      const angle = new Vec2(me.x, me.y).angleTo(lead);
+      ctx.actions.aim(angle);
+      ctx.actions.move(angle);
+    },
+  });
+fsm.setState("chase", api);
+```
+
+---
+
+## 8. Safety & Best Practices
+- Never generate CAPTCHA bypasses, anti-bot evasion, or multi-connection server flooding code.
+- Always call `api.destroy()` if tearing down a hot-reloaded script to clean up all listeners, DOM elements, and WebSocket hooks.
+- Never hardcode `window.WebSocket` patches manually — always use `api.socket`.
