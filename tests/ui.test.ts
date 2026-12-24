@@ -72,4 +72,43 @@ describe("ui", () => {
     expect(onChange).toHaveBeenCalledWith(true);
     menu.unmount();
   });
+
+  it("HudManager removes window drag listeners on disableWidget and unmount", () => {
+    const addSpy = vi.spyOn(window, "addEventListener");
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+    const storage = new StorageManager("hud-leak-test");
+    const hud = new HudManager({ storage });
+    hud.mount();
+    hud.enableWidget("fps");
+    hud.disableWidget("fps");
+    hud.enableWidget("ping");
+    hud.unmount();
+
+    const addedMove = addSpy.mock.calls.filter(([t]) => t === "mousemove").length;
+    const removedMove = removeSpy.mock.calls.filter(([t]) => t === "mousemove").length;
+    const addedUp = addSpy.mock.calls.filter(([t]) => t === "mouseup").length;
+    const removedUp = removeSpy.mock.calls.filter(([t]) => t === "mouseup").length;
+    expect(removedMove).toBe(addedMove);
+    expect(removedUp).toBe(addedUp);
+    addSpy.mockRestore();
+    removeSpy.mockRestore();
+  });
+
+  it("MenuBuilder cleans up active keybind capture listener on unmount", () => {
+    const storage = new StorageManager("menu-kb-leak-test");
+    const onChange = vi.fn();
+    const menu = new MenuBuilder({ storage });
+    menu.addSection({
+      id: "binds",
+      title: "Binds",
+      controls: [{ type: "keybind", key: "spike", label: "Spike", defaultValue: "KeyV", onChange }],
+    });
+    menu.mount();
+    menu.open();
+    const btn = document.querySelector<HTMLButtonElement>('[data-sploop-control="spike"]')!;
+    btn.click(); // starts listening on window
+    menu.unmount();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyG" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

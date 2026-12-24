@@ -118,6 +118,7 @@ interface MacroEntry {
   lastRunAt: number;
   controller: AbortController | null;
   queue: Promise<void>;
+  generation: number;
 }
 
 export interface MacroEngineOptions {
@@ -146,6 +147,7 @@ export class MacroEngine {
       lastRunAt: 0,
       controller: null,
       queue: Promise.resolve(),
+      generation: 0,
     });
   }
 
@@ -163,14 +165,21 @@ export class MacroEngine {
       return;
     }
 
+    if (entry.concurrency === "queue") {
+      const gen = entry.generation;
+      const chained = entry.queue.then(() => {
+        if (entry.generation !== gen) return;
+        return this.execute(entry, data);
+      });
+      entry.queue = chained.catch(() => {});
+      return chained;
+    }
+
     if (entry.controller) {
       if (entry.concurrency === "ignore") return;
       if (entry.concurrency === "restart") {
         entry.controller.abort();
         entry.controller = null;
-      } else if (entry.concurrency === "queue") {
-        entry.queue = entry.queue.then(() => this.execute(entry, data));
-        return entry.queue;
       }
     }
 
@@ -179,7 +188,9 @@ export class MacroEngine {
 
   cancel(name: string): void {
     const entry = this.macros.get(name);
-    if (!entry || !entry.controller) return;
+    if (!entry) return;
+    entry.generation++;
+    if (!entry.controller) return;
     entry.controller.abort();
     entry.controller = null;
     this.events.emit("macro:cancel", { name });
@@ -192,7 +203,7 @@ export class MacroEngine {
   }
 
   isRunning(name: string): boolean {
-    return this.macros.get(name)?.controller !== null && this.macros.has(name);
+    return Boolean(this.macros.get(name)?.controller);
   }
 
   listMacros(): string[] {

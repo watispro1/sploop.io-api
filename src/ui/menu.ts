@@ -43,6 +43,7 @@ export class MenuBuilder {
   private readonly sections: MenuSection[] = [];
   private root: HTMLDivElement | null = null;
   private openState = false;
+  private activeCaptureCleanup: (() => void) | null = null;
 
   constructor(options: MenuBuilderOptions) {
     this.storage = options.storage;
@@ -81,6 +82,7 @@ export class MenuBuilder {
   }
 
   unmount(): void {
+    this.clearCapture();
     this.root?.remove();
     this.root = null;
     this.openState = false;
@@ -105,8 +107,14 @@ export class MenuBuilder {
     return this.openState;
   }
 
+  private clearCapture(): void {
+    this.activeCaptureCleanup?.();
+    this.activeCaptureCleanup = null;
+  }
+
   private render(): void {
     if (!this.root || typeof document === "undefined") return;
+    this.clearCapture();
     this.root.innerHTML = "";
 
     const header = document.createElement("div");
@@ -222,6 +230,7 @@ export class MenuBuilder {
       btn.setAttribute("data-sploop-control", ctrl.key);
       btn.textContent = this.storage.get<string>(storageKey, ctrl.defaultValue);
       btn.addEventListener("click", () => {
+        this.clearCapture();
         btn.textContent = "Press key...";
         const capture = (ev: KeyboardEvent) => {
           ev.preventDefault();
@@ -234,9 +243,10 @@ export class MenuBuilder {
           btn.textContent = combo;
           this.storage.set(storageKey, combo);
           ctrl.onChange?.(combo);
-          window.removeEventListener("keydown", capture, true);
+          this.clearCapture();
         };
         window.addEventListener("keydown", capture, true);
+        this.activeCaptureCleanup = () => window.removeEventListener("keydown", capture, true);
       });
       row.appendChild(btn);
     }

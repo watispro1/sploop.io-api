@@ -20,4 +20,20 @@ describe("SploopAPI facade", () => {
     expect(a).toBe(b);
     expect(a.isStarted()).toBe(false);
   });
+
+  it("can cleanly restart via destroy() -> start() and still track WorldState packets", () => {
+    const api = createSploopAPI({ namespace: "restart-test", autoMountUi: false });
+    api.start();
+    api.destroy();
+    api.start();
+
+    const pkt = api.codec.decode(
+      JSON.stringify([api.packets.getOpcode("SPAWN_ACK"), { id: 7, name: "Restarted", x: 1, y: 2 }]),
+      "in",
+    );
+    api.events.emit("packet:in", pkt);
+    expect(api.world.getLocalPlayer().name).toBe("Restarted");
+
+    api.destroy();
+  });
 });

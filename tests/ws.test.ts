@@ -121,4 +121,92 @@ describe("ws", () => {
     expect(state.getEnemies().length).toBe(1);
     expect(state.getNearestEntity((e) => e.id !== 1)?.id).toBe(2);
   });
+
+  it("SocketHook.unhook() restores active socket send() and stops emitting events", () => {
+    const target: Record<string, unknown> = { WebSocket: MockWebSocket };
+    const events = new EventBus<Record<string, unknown>>();
+    const packets = new PacketRegistry();
+    const codec = new PacketCodec(packets);
+    const hook = new SocketHook({ globalObject: target, events, codec, packets });
+
+    const seenIn: unknown[] = [];
+    const seenOut: unknown[] = [];
+    events.on("packet:in", (p) => seenIn.push(p));
+    events.on("packet:out", (p) => seenOut.push(p));
+
+    hook.hook();
+    const WS = target.WebSocket as typeof MockWebSocket;
+    const ws = new WS("wss://example.sploop.io");
+    hook.unhook();
+
+    ws.send(JSON.stringify([packets.getOpcode("CHAT"), { message: "after-unhook" }]));
+    ws.emitMessage(JSON.stringify([packets.getOpcode("PONG"), { rtt: 10 }]));
+    expect(seenOut.length).toBe(0);
+    expect(seenIn.length).toBe(0);
+  });
+
+  it("SocketHook applies outgoing interceptor payload edits and preserves untouched ArrayBuffer frames", () => {
+    const target: Record<string, unknown> = { WebSocket: MockWebSocket };
+    const events = new EventBus<Record<string, unknown>>();
+    const packets = new PacketRegistry();
+    const codec = new PacketCodec(packets);
+    const hook = new SocketHook({ globalObject: target, events, codec, packets });
+
+    hook.addOutgoingInterceptor((pkt) =>
+      pkt.type === "CHAT" ? { ...pkt, payload: { message: "edited" } } : pkt,
+    );
+
+    hook.hook();
+    const WS = target.WebSocket as typeof MockWebSocket;
+    const ws = new WS("wss://example.sploop.io");
+    const actions = new GameActions(hook, packets);
+    actions.sendChat("original");
+    expect(ws.sent[0]).toBe(JSON.stringify([packets.getOpcode("CHAT"), { message: "edited" }]));
+
+    const rawBin = new Uint8Array([packets.getOpcode("ANGLE"), 0, 0, 0, 0]).buffer;
+    ws.send(rawBin);
+    expect(ws.sent[1]).toBe(rawBin);
+
+    hook.unhook();
+  });
+
+  it("WorldState preserves existing entity fields on partial UPDATE_ENTITIES packets", () => {
+    const events = new EventBus<Record<string, unknown>>();
+    const packets = new PacketRegistry();
+    const codec = new PacketCodec(packets);
+    const state = new WorldState(events);
+
+    state.applyPacket(
+      codec.decode(
+        JSON.stringify([
+          packets.getOpcode("UPDATE_ENTITIES"),
+          [{ id: 10, type: "player", name: "Alice", x: 10, y: 20, health: 90, clanId: "C1" }],
+        ]),
+        "in",
+      ),
+    );
+    state.applyPacket(
+      codec.decode(
+        JSON.stringify([packets.getOpcode("UPDATE_ENTITIES"), [{ id: 10, x: 50, y: 60 }]]),
+        "in",
+      ),
+    );
+
+    const alice = state.getEntity(10);
+    expect(alice?.type).toBe("player");
+    expect(alice?.name).toBe("Alice");
+    expect(alice?.health).toBe(90);
+    expect(alice?.clanId).toBe("C1");
+    expect(alice?.x).toBe(50);
+  });
+
+  it("PacketCodec catches throwing binary custom decoders without crashing", () => {
+    const packets = new PacketRegistry();
+    const codec = new PacketCodec(packets);
+    codec.registerDecoder("UPDATE_ENTITIES", () => {
+      throw new Error("corrupt binary");
+    });
+    const decoded = codec.decode(new Uint8Array([packets.getOpcode("UPDATE_ENTITIES"), 1, 2]), "in");
+    expect(decoded.type).toBe("UNKNOWN");
+  });
 });

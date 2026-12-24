@@ -30,6 +30,7 @@ export class HudManager {
   private root: HTMLDivElement | null = null;
   private toastContainer: HTMLDivElement | null = null;
   private readonly widgets = new Map<HudWidgetId, HTMLDivElement>();
+  private readonly widgetCleanups = new Map<HudWidgetId, () => void>();
   private readonly enabled = new Set<HudWidgetId>();
 
   constructor(options: HudManagerOptions) {
@@ -66,6 +67,10 @@ export class HudManager {
   }
 
   unmount(): void {
+    for (const cleanup of this.widgetCleanups.values()) {
+      cleanup();
+    }
+    this.widgetCleanups.clear();
     this.root?.remove();
     this.root = null;
     this.toastContainer = null;
@@ -89,6 +94,11 @@ export class HudManager {
 
   disableWidget(id: HudWidgetId): void {
     this.enabled.delete(id);
+    const cleanup = this.widgetCleanups.get(id);
+    if (cleanup) {
+      cleanup();
+      this.widgetCleanups.delete(id);
+    }
     const el = this.widgets.get(id);
     if (el) {
       el.remove();
@@ -159,7 +169,8 @@ export class HudManager {
     el.style.left = `${savedPos.x}px`;
     el.style.top = `${savedPos.y}px`;
     this.applyTheme(el);
-    this.makeDraggable(el, id);
+    const cleanup = this.makeDraggable(el, id);
+    this.widgetCleanups.set(id, cleanup);
 
     this.root.appendChild(el);
     this.widgets.set(id, el);
@@ -172,33 +183,44 @@ export class HudManager {
     el.style.border = `1px solid ${t.border}`;
   }
 
-  private makeDraggable(el: HTMLElement, id: HudWidgetId): void {
+  private makeDraggable(el: HTMLElement, id: HudWidgetId): () => void {
     let dragging = false;
     let offsetX = 0;
     let offsetY = 0;
 
-    el.addEventListener("mousedown", (ev) => {
+    const onMouseDown = (ev: MouseEvent) => {
       dragging = true;
       offsetX = ev.clientX - el.offsetLeft;
       offsetY = ev.clientY - el.offsetTop;
-    });
+    };
+    const onMouseMove = (ev: MouseEvent) => {
+      if (!dragging) return;
+      const x = Math.max(0, ev.clientX - offsetX);
+      const y = Math.max(0, ev.clientY - offsetY);
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+    };
+    const onMouseUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      this.storage.set(`hud:pos:${id}`, {
+        x: parseInt(el.style.left, 10) || 0,
+        y: parseInt(el.style.top, 10) || 0,
+      });
+    };
 
+    el.addEventListener("mousedown", onMouseDown);
     if (typeof window !== "undefined") {
-      window.addEventListener("mousemove", (ev) => {
-        if (!dragging) return;
-        const x = Math.max(0, ev.clientX - offsetX);
-        const y = Math.max(0, ev.clientY - offsetY);
-        el.style.left = `${x}px`;
-        el.style.top = `${y}px`;
-      });
-      window.addEventListener("mouseup", () => {
-        if (!dragging) return;
-        dragging = false;
-        this.storage.set(`hud:pos:${id}`, {
-          x: parseInt(el.style.left, 10) || 0,
-          y: parseInt(el.style.top, 10) || 0,
-        });
-      });
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("mouseup", onMouseUp);
     }
+
+    return () => {
+      el.removeEventListener("mousedown", onMouseDown);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("mousemove", onMouseMove);
+        window.removeEventListener("mouseup", onMouseUp);
+      }
+    };
   }
 }

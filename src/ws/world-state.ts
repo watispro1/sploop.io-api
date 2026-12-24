@@ -95,6 +95,11 @@ export class WorldState {
   constructor(events: EventBus<Record<string, unknown>>, maxChatHistory = 100) {
     this.events = events;
     this.maxChatHistory = maxChatHistory;
+    this.attach();
+  }
+
+  attach(): void {
+    if (this.unsubs.length > 0) return;
     this.unsubs.push(
       this.events.on("packet:in", (pkt) => {
         if (pkt && typeof pkt === "object" && "type" in pkt) {
@@ -160,7 +165,15 @@ export class WorldState {
   upsertEntity(entity: Entity): void {
     const isNew = !this.entities.has(entity.id);
     const prev = this.entities.get(entity.id);
-    const merged: Entity = prev ? { ...prev, ...entity } : { ...entity };
+    const cleaned: Partial<Entity> = {};
+    for (const [k, v] of Object.entries(entity)) {
+      if (v !== undefined) {
+        (cleaned as Record<string, unknown>)[k] = v;
+      }
+    }
+    const merged: Entity = prev
+      ? { ...prev, ...cleaned, id: entity.id, x: entity.x, y: entity.y }
+      : ({ ...cleaned, id: entity.id, type: entity.type ?? "unknown", x: entity.x, y: entity.y } as Entity);
     this.entities.set(entity.id, merged);
 
     if (this.localPlayer.id !== null && entity.id === this.localPlayer.id) {
@@ -260,9 +273,10 @@ export class WorldState {
           if (!raw || typeof raw !== "object") continue;
           const e = raw as Record<string, unknown>;
           if (typeof e.id !== "number" || typeof e.x !== "number" || typeof e.y !== "number") continue;
+          const existing = this.entities.get(e.id);
           this.upsertEntity({
             id: e.id,
-            type: (typeof e.type === "string" ? e.type : "unknown") as EntityType,
+            type: (typeof e.type === "string" ? e.type : existing?.type ?? "unknown") as EntityType,
             name: typeof e.name === "string" ? e.name : undefined,
             x: e.x,
             y: e.y,

@@ -85,6 +85,7 @@ export class KeybindManager {
   private readonly events: EventBus<Record<string, unknown>>;
   private readonly target: (Window & typeof globalThis) | null;
   private readonly binds = new Map<string, StoredKeybind>();
+  private attached = false;
 
   private readonly handleKeyDown = (ev: KeyboardEvent): void => {
     if (ev.repeat) return;
@@ -141,23 +142,24 @@ export class KeybindManager {
     this.storage = options.storage;
     this.events = options.events;
     this.target = options.target ?? (typeof window !== "undefined" ? window : null);
-    this.attach();
   }
 
   attach(): void {
-    if (!this.target) return;
+    if (this.attached || !this.target) return;
     this.target.addEventListener("keydown", this.handleKeyDown);
     this.target.addEventListener("keyup", this.handleKeyUp);
     this.target.addEventListener("mousedown", this.handleMouseDown);
     this.target.addEventListener("mouseup", this.handleMouseUp);
+    this.attached = true;
   }
 
   detach(): void {
-    if (!this.target) return;
+    if (!this.attached || !this.target) return;
     this.target.removeEventListener("keydown", this.handleKeyDown);
     this.target.removeEventListener("keyup", this.handleKeyUp);
     this.target.removeEventListener("mousedown", this.handleMouseDown);
     this.target.removeEventListener("mouseup", this.handleMouseUp);
+    this.attached = false;
   }
 
   register(config: KeybindConfig): void {
@@ -221,12 +223,17 @@ export class KeybindManager {
   }
 
   private matchesKeyboard(parsed: ParsedCombo, ev: KeyboardEvent): boolean {
+    const codeLower = parsed.code.toLowerCase();
+    if (codeLower !== ev.code.toLowerCase()) return false;
+    const isShiftKey = codeLower === "shiftleft" || codeLower === "shiftright";
+    const isCtrlKey = codeLower === "controlleft" || codeLower === "controlright";
+    const isAltKey = codeLower === "altleft" || codeLower === "altright";
+    const isMetaKey = codeLower === "metaleft" || codeLower === "metaright";
     return (
-      parsed.code.toLowerCase() === ev.code.toLowerCase() &&
-      parsed.ctrl === ev.ctrlKey &&
-      parsed.shift === ev.shiftKey &&
-      parsed.alt === ev.altKey &&
-      parsed.meta === ev.metaKey
+      (isCtrlKey || parsed.ctrl === ev.ctrlKey) &&
+      (isShiftKey || parsed.shift === ev.shiftKey) &&
+      (isAltKey || parsed.alt === ev.altKey) &&
+      (isMetaKey || parsed.meta === ev.metaKey)
     );
   }
 

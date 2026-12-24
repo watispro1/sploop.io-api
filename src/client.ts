@@ -105,8 +105,10 @@ export class SploopAPI {
     if (this.started) return this;
     this.started = true;
 
+    this.world.attach();
     this.socket.hook();
     this.input.attach();
+    this.keybinds.attach();
 
     if (this.autoMountUi && typeof document !== "undefined") {
       this.canvas.attach();

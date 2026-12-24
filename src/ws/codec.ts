@@ -67,8 +67,12 @@ export class PacketCodec {
     const opcode = bytes[0]!;
     const type = this.packets.getType(opcode, direction) ?? "UNKNOWN";
     const custom = type !== "UNKNOWN" ? this.decoders.get(type) : undefined;
-    const payload = custom ? custom(bytes, opcode) : this.decodeBinaryDefault(type, bytes);
-    return { type, opcode, direction, payload, raw: bytes };
+    try {
+      const payload = custom ? custom(bytes, opcode) : this.decodeBinaryDefault(type, bytes);
+      return { type, opcode, direction, payload, raw: bytes };
+    } catch {
+      return { type: "UNKNOWN", opcode, direction, payload: bytes, raw: bytes };
+    }
   }
 
   private encodeBinaryDefault(type: PacketType, opcode: number, payload: unknown): Uint8Array {

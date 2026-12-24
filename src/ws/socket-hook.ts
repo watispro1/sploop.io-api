@@ -30,6 +30,7 @@ export class SocketHook {
 
   private originalWebSocket: unknown = null;
   private activeSocket: WebSocketLike | null = null;
+  private detachActiveSocket: (() => void) | null = null;
   private hooked = false;
   private lastPingSentAt = 0;
 
@@ -62,6 +63,8 @@ export class SocketHook {
 
   unhook(): void {
     if (!this.hooked) return;
+    this.detachActiveSocket?.();
+    this.detachActiveSocket = null;
     if (this.originalWebSocket) {
       this.globalObject.WebSocket = this.originalWebSocket;
       this.originalWebSocket = null;
@@ -117,52 +120,79 @@ export class SocketHook {
   }
 
   private attachSocket(socket: WebSocketLike): void {
+    this.detachActiveSocket?.();
     this.activeSocket = socket;
-    const nativeSend = socket.send.bind(socket);
+    const originalSend = socket.send;
+    const nativeSend = originalSend.bind(socket);
 
     socket.send = (data: string | ArrayBufferLike | Blob | ArrayBufferView): void => {
+      let modified = false;
       let decoded = this.codec.decode(data, "out");
-      for (const interceptor of [...this.outgoingInterceptors]) {
-        const result = interceptor(decoded);
-        if (result === null) {
-          return;
+      try {
+        for (const interceptor of [...this.outgoingInterceptors]) {
+          const result = interceptor(decoded);
+          if (result === null) {
+            return;
+          }
+          if (result !== undefined && result !== decoded) {
+            decoded = result;
+            modified = true;
+          }
         }
-        if (result !== undefined) {
-          decoded = result;
-        }
+        this.events.emit("packet:out", decoded);
+      } catch {
+        // Never break game send on interceptor error
       }
-      this.events.emit("packet:out", decoded);
       const outData =
-        decoded.type !== "UNKNOWN" && decoded.raw !== data
-          ? this.codec.encode(decoded.type, decoded.payload, this.defaultFormat)
+        modified && decoded.type !== "UNKNOWN"
+          ? this.codec.encode(
+              decoded.type,
+              decoded.payload,
+              typeof data === "string" ? "json" : "binary",
+            )
           : data;
       nativeSend(outData);
     };
 
-    socket.addEventListener("open", () => {
+    const onOpen = () => {
       this.events.emit("socket:open", { url: socket.url });
-    });
+    };
 
-    socket.addEventListener("close", (ev) => {
+    const onClose = (ev: unknown) => {
       if (this.activeSocket === socket) {
         this.activeSocket = null;
       }
       this.events.emit("socket:close", { url: socket.url, event: ev });
-    });
+    };
 
-    socket.addEventListener("message", (ev) => {
-      const data = (ev as { data?: unknown })?.data;
-      let decoded = this.codec.decode(data, "in");
-      for (const interceptor of [...this.incomingInterceptors]) {
-        const result = interceptor(decoded);
-        if (result === null) {
-          return;
+    const onMessage = (ev: unknown) => {
+      try {
+        const data = (ev as { data?: unknown })?.data;
+        let decoded = this.codec.decode(data, "in");
+        for (const interceptor of [...this.incomingInterceptors]) {
+          const result = interceptor(decoded);
+          if (result === null) {
+            return;
+          }
+          if (result !== undefined) {
+            decoded = result;
+          }
         }
-        if (result !== undefined) {
-          decoded = result;
-        }
+        this.events.emit("packet:in", decoded);
+      } catch {
+        // Never crash WebSocket message listener on malformed data or interceptor error
       }
-      this.events.emit("packet:in", decoded);
-    });
+    };
+
+    socket.addEventListener("open", onOpen);
+    socket.addEventListener("close", onClose);
+    socket.addEventListener("message", onMessage);
+
+    this.detachActiveSocket = () => {
+      socket.send = originalSend;
+      socket.removeEventListener?.("open", onOpen);
+      socket.removeEventListener?.("close", onClose);
+      socket.removeEventListener?.("message", onMessage);
+    };
   }
 }
