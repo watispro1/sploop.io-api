@@ -188,14 +188,26 @@ export class WorldState {
     this.entities.set(entity.id, merged);
 
     if (this.localPlayer.id !== null && entity.id === this.localPlayer.id) {
+      const prevHp = this.localPlayer.health;
       this.localPlayer.x = merged.x;
       this.localPlayer.y = merged.y;
       if (merged.vx !== undefined) this.localPlayer.vx = merged.vx;
       if (merged.vy !== undefined) this.localPlayer.vy = merged.vy;
       if (merged.angle !== undefined) this.localPlayer.angle = merged.angle;
-      if (merged.health !== undefined) this.localPlayer.health = merged.health;
+      if (merged.health !== undefined) {
+        this.localPlayer.health = merged.health;
+        if (this.localPlayer.alive && merged.health < prevHp - 0.5) {
+          this.events.emit("player:damage", {
+            previous: prevHp,
+            current: merged.health,
+            delta: prevHp - merged.health,
+          });
+        }
+      }
       if (merged.maxHealth !== undefined) this.localPlayer.maxHealth = merged.maxHealth;
       if (merged.clanId !== undefined) this.localPlayer.clanId = merged.clanId;
+      if (merged.itemId !== undefined) this.localPlayer.activeItemId = merged.itemId;
+      if (merged.hatId !== undefined) this.localPlayer.activeHatId = merged.hatId;
     }
 
     if (isNew) {
@@ -285,12 +297,23 @@ export class WorldState {
     const payload = packet.payload;
     switch (packet.type) {
       case "SPAWN_ACK": {
+        if (Array.isArray(payload)) {
+          const id = Number(payload[0]);
+          if (!Number.isNaN(id)) this.localPlayer.id = id;
+          if (typeof payload[1] === "string") this.localPlayer.name = payload[1];
+          this.localPlayer.health = 100;
+          this.localPlayer.maxHealth = 100;
+          this.localPlayer.alive = true;
+          this.events.emit("player:spawn", this.getLocalPlayer());
+          break;
+        }
         if (!payload || typeof payload !== "object") return;
         const p = payload as Record<string, unknown>;
         this.localPlayer.id = typeof p.id === "number" ? p.id : this.localPlayer.id;
         this.localPlayer.name = typeof p.name === "string" ? p.name : this.localPlayer.name;
         this.localPlayer.x = typeof p.x === "number" ? p.x : this.localPlayer.x;
         this.localPlayer.y = typeof p.y === "number" ? p.y : this.localPlayer.y;
+        this.localPlayer.health = 100;
         this.localPlayer.alive = true;
         this.events.emit("player:spawn", this.getLocalPlayer());
         break;
@@ -306,7 +329,12 @@ export class WorldState {
         for (const raw of payload) {
           if (!raw || typeof raw !== "object") continue;
           const e = raw as Record<string, unknown>;
-          if (typeof e.id !== "number" || typeof e.x !== "number" || typeof e.y !== "number") continue;
+          if (typeof e.id !== "number") continue;
+          if (e.removed === true) {
+            this.removeEntity(e.id);
+            continue;
+          }
+          if (typeof e.x !== "number" || typeof e.y !== "number") continue;
           const existing = this.entities.get(e.id);
           this.upsertEntity({
             id: e.id,
@@ -385,15 +413,39 @@ export class WorldState {
         break;
       }
       case "CHAT_BROADCAST": {
-        if (!payload || typeof payload !== "object") return;
-        const m = payload as Record<string, unknown>;
-        if (typeof m.text !== "string") return;
-        const msg: ChatMessage = {
-          senderId: typeof m.senderId === "number" ? m.senderId : -1,
-          senderName: typeof m.senderName === "string" ? m.senderName : "Unknown",
-          text: m.text,
-          timestamp: typeof m.timestamp === "number" ? m.timestamp : Date.now(),
-        };
+        let senderId = -1;
+        let senderName: string | undefined;
+        let text: string | undefined;
+        let timestamp = Date.now();
+
+        if (Array.isArray(payload)) {
+          if (typeof payload[1] === "string") {
+            senderId = Number(payload[0]) || -1;
+            text = payload[1];
+          } else if (Array.isArray(payload[0]) && typeof payload[0][1] === "string") {
+            senderId = Number(payload[0][0]) || -1;
+            text = String(payload[0][1]);
+          } else if (typeof payload[0] === "string") {
+            text = payload[0];
+          }
+        } else if (typeof payload === "string") {
+          text = payload;
+        } else if (payload && typeof payload === "object") {
+          const m = payload as Record<string, unknown>;
+          if (typeof m.text === "string") text = m.text;
+          if (typeof m.senderId === "number") senderId = m.senderId;
+          if (typeof m.senderName === "string") senderName = m.senderName;
+          if (typeof m.timestamp === "number") timestamp = m.timestamp;
+        }
+
+        if (!text) return;
+        const resolvedName =
+          senderName ??
+          (senderId === this.localPlayer.id && this.localPlayer.name
+            ? this.localPlayer.name
+            : this.entities.get(senderId)?.name ?? "Unknown");
+
+        const msg: ChatMessage = { senderId, senderName: resolvedName, text, timestamp };
         this.chatHistory.push(msg);
         if (this.chatHistory.length > this.maxChatHistory) {
           this.chatHistory.shift();
@@ -401,7 +453,8 @@ export class WorldState {
         this.events.emit("chat:message", msg);
         break;
       }
-      case "CLAN_UPDATE": {
+      case "CLAN_UPDATE":
+      case "CLAN_JOIN_CREATE": {
         if (!payload || typeof payload !== "object") return;
         const c = payload as Record<string, unknown>;
         if (typeof c.clanId === "string" || c.clanId === null) {
@@ -409,8 +462,27 @@ export class WorldState {
         }
         break;
       }
+      case "CLAN_DELETE": {
+        this.localPlayer.clanId = null;
+        break;
+      }
+      case "KILL_UPDATE": {
+        if (Array.isArray(payload) && typeof payload[0] === "number") {
+          this.localPlayer.kills = payload[0];
+        } else if (payload && typeof payload === "object" && typeof (payload as { kills?: unknown }).kills === "number") {
+          this.localPlayer.kills = (payload as { kills: number }).kills;
+        }
+        break;
+      }
+      case "KILLED": {
+        this.localPlayer.kills++;
+        this.events.emit("stats:kill", { victim: typeof payload === "string" ? payload : undefined });
+        break;
+      }
       case "PONG": {
-        if (payload && typeof payload === "object" && typeof (payload as { rtt?: unknown }).rtt === "number") {
+        if (typeof payload === "number" && !Number.isNaN(payload)) {
+          this.setPing(payload);
+        } else if (payload && typeof payload === "object" && typeof (payload as { rtt?: unknown }).rtt === "number") {
           this.setPing((payload as { rtt: number }).rtt);
         } else if (this.getLastPingSentAt) {
           const sentAt = this.getLastPingSentAt();

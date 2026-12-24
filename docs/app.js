@@ -143,7 +143,7 @@ Follow this exact API reference and do not invent methods outside it:
 
 ${llms}
 
-Task: Write a complete Tampermonkey userscript (.user.js) using @require https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js that:
+Task: Write a complete Tampermonkey userscript (.user.js) using @require https://cdn.jsdelivr.net/npm/sploop.io-api@2.0.0/dist/sploop-api.global.js that:
 - [DESCRIBE YOUR MOD FEATURES HERE]`;
       await copyText(prompt, copyPromptBtn);
     });
@@ -289,7 +289,7 @@ Task: Write a complete Tampermonkey userscript (.user.js) using @require https:/
 // @version      1.0.0
 // @description  Generated with sploop.io-api v2.0.0
 // @match        *://sploop.io/*
-// @require      https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.0.0/dist/sploop-api.global.js
 // @grant        none
 // ==/UserScript==
 

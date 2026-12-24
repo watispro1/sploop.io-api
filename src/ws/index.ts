@@ -1,5 +1,11 @@
-export { PacketCodec } from "./codec.js";
-export type { DecodedPacket, PacketFormat, CustomEncoder, CustomDecoder } from "./codec.js";
+export { PacketCodec, encodeAngle16, decodeAngle16, decodeAngle8 } from "./codec.js";
+export type {
+  DecodedPacket,
+  BinaryEntityUpdate,
+  PacketFormat,
+  CustomEncoder,
+  CustomDecoder,
+} from "./codec.js";
 export { SocketHook } from "./socket-hook.js";
 export type { PacketInterceptor, WebSocketLike, SocketHookOptions } from "./socket-hook.js";
 export { WorldState } from "./world-state.js";

@@ -15,7 +15,7 @@ All-in-one, zero-dependency TypeScript SDK for building **Sploop.io** legit HUDs
 // ==UserScript==
 // @name         My Sploop.io Mod
 // @match        *://sploop.io/*
-// @require      https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.0.0/dist/sploop-api.global.js
 // @grant        none
 // ==/UserScript==
 

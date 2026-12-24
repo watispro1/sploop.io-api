@@ -106,7 +106,7 @@ export class SploopAPI {
       events: this.events,
       codec: this.codec,
       packets: this.packets,
-      defaultFormat: options.packetFormat ?? "json",
+      defaultFormat: options.packetFormat ?? "binary",
     });
     this.world = new WorldState(this.events, {
       getLastPingSentAt: () => this.socket.getLastPingSentAt(),

@@ -38,7 +38,7 @@ export class SocketHook {
     this.events = options.events;
     this.codec = options.codec;
     this.globalObject = options.globalObject ?? (globalThis as unknown as Record<string, unknown>);
-    this.defaultFormat = options.defaultFormat ?? "json";
+    this.defaultFormat = options.defaultFormat ?? "binary";
   }
 
   hook(): void {

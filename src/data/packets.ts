@@ -1,65 +1,105 @@
 export type PacketDirection = "in" | "out";
 
 export type OutgoingPacketType =
-  | "SPAWN"
-  | "MOVE"
-  | "ANGLE"
-  | "ATTACK"
-  | "STOP_ATTACK"
   | "SELECT_ITEM"
-  | "PLACE"
+  | "MOVE_ANGLE"
+  | "SELECT_BY_ID"
   | "EQUIP_HAT"
   | "BUY_HAT"
-  | "UPGRADE"
+  | "MOVE"
   | "CHAT"
-  | "CLAN_CREATE"
+  | "SPAWN"
+  | "ANGLE"
+  | "UPGRADE"
+  | "PING"
+  | "ACCEPT_DECLINE"
+  | "STOP_ATTACK"
+  | "ATTACK"
+  | "PLACE"
+  | "SCYTHE"
   | "CLAN_JOIN"
+  | "CLAN_CREATE"
+  | "AUTO_ATTACK"
   | "CLAN_LEAVE"
-  | "PING";
+  | "KICK";
 
 export type IncomingPacketType =
-  | "SPAWN_ACK"
+  | "LEADERBOARD"
+  | "UPDATE_HEALTH"
+  | "PLAYER_STATS"
+  | "CONNECT"
+  | "UPGRADE_OFFER"
+  | "PONG"
+  | "CLAN_UPDATE"
+  | "CLAN_REQUEST"
   | "DEATH"
   | "UPDATE_ENTITIES"
-  | "REMOVE_ENTITY"
-  | "UPDATE_HEALTH"
-  | "UPDATE_RESOURCES"
-  | "LEADERBOARD"
+  | "KILL_UPDATE"
+  | "CLAN_JOIN_CREATE"
+  | "CLAN_DELETE"
+  | "KILLED"
+  | "ATTACK_ANIMATION"
   | "CHAT_BROADCAST"
-  | "CLAN_UPDATE"
-  | "PONG";
+  | "PLAYER_SPAWNED"
+  | "UPDATE_RESOURCES"
+  | "SPAWN_ACK"
+  | "REMOVE_ENTITY";
 
 export type PacketType = OutgoingPacketType | IncomingPacketType;
 
+/**
+ * Default Sploop.io client-to-server opcodes (matching the live binary protocol).
+ * Canonical types (`EQUIP_HAT`, `ATTACK`) appear before aliases (`BUY_HAT`, `PLACE`)
+ * so reverse lookups via `getType(opcode, "out")` resolve to the canonical name.
+ */
 export const DEFAULT_OUTGOING_OPCODES: Record<OutgoingPacketType, number> = {
-  SPAWN: 1,
-  MOVE: 2,
-  ANGLE: 3,
-  ATTACK: 4,
-  STOP_ATTACK: 5,
-  SELECT_ITEM: 6,
-  PLACE: 7,
-  EQUIP_HAT: 8,
-  BUY_HAT: 9,
-  UPGRADE: 10,
-  CHAT: 11,
-  CLAN_CREATE: 12,
-  CLAN_JOIN: 13,
-  CLAN_LEAVE: 14,
+  SELECT_ITEM: 0,
+  MOVE_ANGLE: 1,
+  SELECT_BY_ID: 2,
+  EQUIP_HAT: 5,
+  BUY_HAT: 5,
+  MOVE: 6,
+  CHAT: 7,
+  SPAWN: 10,
+  ANGLE: 13,
+  UPGRADE: 14,
   PING: 15,
+  ACCEPT_DECLINE: 17,
+  STOP_ATTACK: 18,
+  ATTACK: 19,
+  PLACE: 19,
+  SCYTHE: 20,
+  CLAN_JOIN: 21,
+  CLAN_CREATE: 22,
+  AUTO_ATTACK: 23,
+  CLAN_LEAVE: 24,
+  KICK: 25,
 };
 
+/**
+ * Default Sploop.io server-to-client opcodes (matching the live binary/JSON protocol).
+ */
 export const DEFAULT_INCOMING_OPCODES: Record<IncomingPacketType, number> = {
-  SPAWN_ACK: 101,
-  DEATH: 102,
-  UPDATE_ENTITIES: 103,
+  LEADERBOARD: 3,
+  UPDATE_HEALTH: 6,
+  PLAYER_STATS: 8,
+  CONNECT: 12,
+  UPGRADE_OFFER: 14,
+  PONG: 15,
+  CLAN_UPDATE: 16,
+  CLAN_REQUEST: 17,
+  DEATH: 19,
+  UPDATE_ENTITIES: 20,
+  KILL_UPDATE: 22,
+  CLAN_JOIN_CREATE: 24,
+  CLAN_DELETE: 27,
+  KILLED: 28,
+  ATTACK_ANIMATION: 29,
+  CHAT_BROADCAST: 30,
+  PLAYER_SPAWNED: 32,
+  UPDATE_RESOURCES: 33,
+  SPAWN_ACK: 35,
   REMOVE_ENTITY: 104,
-  UPDATE_HEALTH: 105,
-  UPDATE_RESOURCES: 106,
-  LEADERBOARD: 107,
-  CHAT_BROADCAST: 108,
-  CLAN_UPDATE: 109,
-  PONG: 110,
 };
 
 const OUTGOING_KEYS = new Set<string>(Object.keys(DEFAULT_OUTGOING_OPCODES));

@@ -3,7 +3,7 @@
 > Zero-dependency TypeScript/JavaScript SDK for building Sploop.io mods, legit HUDs, keybind macros, canvas overlays, and bot assistants.
 > Docs: https://watispro1.github.io/sploop.io-api/
 > npm: https://www.npmjs.com/package/sploop.io-api
-> Tampermonkey CDN: https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js
+> Tampermonkey CDN: https://cdn.jsdelivr.net/npm/sploop.io-api@2.0.0/dist/sploop-api.global.js
 
 ## Rules for AI Code Generation
 1. ALWAYS create an instance with `createSploopAPI(options).start()` (in Tampermonkey: `window.SploopAPI.createSploopAPI(options).start()`). Loading the script has zero side effects until `.start()` is called.

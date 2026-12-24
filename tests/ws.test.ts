@@ -161,7 +161,11 @@ describe("ws", () => {
     const ws = new WS("wss://example.sploop.io");
     const actions = new GameActions(hook, packets);
     actions.sendChat("original");
-    expect(ws.sent[0]).toBe(JSON.stringify([packets.getOpcode("CHAT"), { message: "edited" }]));
+    expect(ws.sent[0]).toBeInstanceOf(Uint8Array);
+    expect(Array.from(ws.sent[0] as Uint8Array)).toEqual([
+      packets.getOpcode("CHAT"),
+      ...new TextEncoder().encode("edited"),
+    ]);
 
     const rawBin = new Uint8Array([packets.getOpcode("ANGLE"), 0, 0, 0, 0]).buffer;
     ws.send(rawBin);
