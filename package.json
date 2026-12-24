@@ -1,6 +1,6 @@
 {
   "name": "sploop.io-api",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "All-in-one TypeScript modding, macro, HUD, preset, and bot SDK for Sploop.io — built for both developers and AI coding assistants (ESM, CJS, and Tampermonkey bundle).",
   "keywords": [
     "sploop",

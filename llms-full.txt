@@ -1,6 +1,6 @@
-# sploop.io-api (v2.0.0) — Complete AI Reference (`llms-full.txt`)
+# sploop.io-api (v2.1.0) — Complete AI Reference (`llms-full.txt`)
 
-This file gives AI coding assistants (ChatGPT, Claude, Cursor, Copilot, Gemini) complete, exact knowledge of `sploop.io-api` v2.0.0 so generated Sploop.io mods compile and work on the first try without hallucinated APIs.
+This file gives AI coding assistants (ChatGPT, Claude, Cursor, Copilot, Gemini) complete, exact knowledge of `sploop.io-api` v2.1.0 so generated Sploop.io mods compile and work on the first try without hallucinated APIs.
 
 ---
 
@@ -14,7 +14,7 @@ This file gives AI coding assistants (ChatGPT, Claude, Cursor, Copilot, Gemini) 
 // @version      1.0.0
 // @description  Custom Sploop.io mod built with sploop.io-api
 // @match        *://sploop.io/*
-// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.0.0/dist/sploop-api.global.js
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js
 // @grant        none
 // ==/UserScript==
 

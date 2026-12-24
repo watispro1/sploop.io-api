@@ -1,4 +1,4 @@
-# sploop.io-api (v2.0.0)
+# sploop.io-api (v2.1.0)
 
 All-in-one, zero-dependency TypeScript SDK for building **Sploop.io** legit HUDs, keybind macros, canvas overlays, visual themes, sound alerts, and bot/automation mods — designed to be **effortless for beginners** and **first-try accurate for AI coding assistants**.
 
@@ -15,7 +15,7 @@ All-in-one, zero-dependency TypeScript SDK for building **Sploop.io** legit HUDs
 // ==UserScript==
 // @name         My Sploop.io Mod
 // @match        *://sploop.io/*
-// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.0.0/dist/sploop-api.global.js
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js
 // @grant        none
 // ==/UserScript==
 

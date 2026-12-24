@@ -125,7 +125,7 @@
     } catch {
       // Fallback if opened locally via file://
     }
-    return "Use sploop.io-api v2.0.0 (https://watispro1.github.io/sploop.io-api/llms-full.txt). Always initialize with createSploopAPI().start() and prefer api.presets.* or api.createMod(...).";
+    return "Use sploop.io-api v2.1.0 (https://watispro1.github.io/sploop.io-api/llms-full.txt). Always initialize with createSploopAPI().start() and prefer api.presets.* or api.createMod(...).";
   }
 
   if (copyLlmsBtn) {
@@ -138,12 +138,12 @@
   if (copyPromptBtn) {
     copyPromptBtn.addEventListener("click", async () => {
       const llms = await fetchLlmsText();
-      const prompt = `You are building a Sploop.io browser mod using sploop.io-api v2.0.0.
+      const prompt = `You are building a Sploop.io browser mod using sploop.io-api v2.1.0.
 Follow this exact API reference and do not invent methods outside it:
 
 ${llms}
 
-Task: Write a complete Tampermonkey userscript (.user.js) using @require https://cdn.jsdelivr.net/npm/sploop.io-api@2.0.0/dist/sploop-api.global.js that:
+Task: Write a complete Tampermonkey userscript (.user.js) using @require https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js that:
 - [DESCRIBE YOUR MOD FEATURES HERE]`;
       await copyText(prompt, copyPromptBtn);
     });
@@ -287,9 +287,9 @@ Task: Write a complete Tampermonkey userscript (.user.js) using @require https:/
 // @name         ${name}
 // @namespace    https://sploop.io/
 // @version      1.0.0
-// @description  Generated with sploop.io-api v2.0.0
+// @description  Generated with sploop.io-api v2.1.0
 // @match        *://sploop.io/*
-// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.0.0/dist/sploop-api.global.js
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js
 // @grant        none
 // ==/UserScript==
 
