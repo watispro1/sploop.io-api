@@ -1,127 +1,86 @@
-# sploop.io-api
+# sploop.io-api (v2.0.0)
 
-All-in-one, zero-dependency TypeScript SDK for building **Sploop.io** mods, legit HUDs, keybind macros, canvas overlays, and bot/automation scripts.
+All-in-one, zero-dependency TypeScript SDK for building **Sploop.io** legit HUDs, keybind macros, canvas overlays, visual themes, sound alerts, and bot/automation mods — designed to be **effortless for beginners** and **first-try accurate for AI coding assistants**.
 
-Works both as a tree-shakeable npm package (ESM, CJS, TypeScript types, subpath imports) and as a single browser bundle for **Tampermonkey / Violentmonkey** via `@require`.
+- **Docs & Interactive Mod Generator:** https://watispro1.github.io/sploop.io-api/
+- **npm Package:** https://www.npmjs.com/package/sploop.io-api
+- **AI Reference (`llms.txt`):** https://watispro1.github.io/sploop.io-api/llms.txt ([full version](https://watispro1.github.io/sploop.io-api/llms-full.txt))
 
 ---
 
-## Installation
+## Build a Mod in 10 Lines (New in v2.0!)
 
-### npm (Bundlers, Chrome Extensions, Node tooling)
-```bash
-npm install sploop.io-api
-```
-
-### Tampermonkey / Violentmonkey (`@require`)
+### Option A: Tampermonkey / Violentmonkey (No Node.js needed)
 ```js
 // ==UserScript==
-// @name         My Sploop Mod
+// @name         My Sploop.io Mod
 // @match        *://sploop.io/*
 // @require      https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js
 // @grant        none
 // ==/UserScript==
 
 const api = window.SploopAPI.createSploopAPI({ hudTheme: "glass" }).start();
-api.hud.enableWidget("fps");
-api.hud.enableWidget("ping");
-api.hud.toast("Mod loaded!");
+
+api.presets.legitHud({ widgets: ["fps", "ping", "cps", "keystrokes", "stats"] });
+api.presets.quickPlace({ key: "KeyV", itemName: "Spike", switchBackTo: "Katana" });
+api.presets.hatSwapper({ binds: { KeyB: "Berserker", KeyC: "Crystal Gear" }, toast: true });
+api.theme.setTransparentUi(true);
+api.theme.setCustomCrosshair("tactical", "#52c47d", 12);
 ```
 
-> Loading the bundle never mutates `window.WebSocket` or the DOM until you explicitly call `api.start()`.
+### Option B: npm (TypeScript / Bundlers / Chrome Extensions)
+```bash
+npm install sploop.io-api
+```
+```ts
+import { createSploopAPI } from "sploop.io-api";
+
+const api = createSploopAPI({ hudTheme: "glass" }).start();
+api.presets.legitHud();
+api.presets.autoHeal({ threshold: 70, itemName: "Cookie", soundAlert: true });
+```
+
+> Loading `sploop.io-api` has **zero side effects** until you call `api.start()`.
 
 ---
 
-## Subsystems Included
+## Using AI to Code Mods?
 
-| Module | Subpath Import | What it provides |
+`sploop.io-api` ships dedicated AI context files (`llms.txt`, `llms-full.txt`, and `AI_GUIDE.md`) right inside the npm package and on the docs website.
+- Paste [llms.txt](https://watispro1.github.io/sploop.io-api/llms.txt) into **ChatGPT, Claude, Cursor, or Gemini** and describe the mod you want.
+- See [AI_GUIDE.md](./AI_GUIDE.md) for copy-paste prompts.
+
+---
+
+## Everything Included in v2.0
+
+| Module | Subpath Import | Key Classes & Features |
 |---|---|---|
-| **Core** | `sploop.io-api/core` | `EventBus`, `StorageManager` (namespaced `localStorage` + Node fallback + JSON export/import), `LoopManager` (`rAF` + FPS), `ModManager` (plugin lifecycle + error isolation) |
-| **Game Data** | `sploop.io-api/data` | `GameData` (weapons, hats, food, buildings, mobs, biomes, ranks — all runtime-extensible), `PacketRegistry` (overridable packet opcodes) |
-| **WebSocket & State** | `sploop.io-api/ws` | Non-destructive `SocketHook` with incoming/outgoing interceptors, pluggable JSON/binary `PacketCodec`, live `WorldState` store, high-level `GameActions` |
-| **Keybinds & Macros** | `sploop.io-api/macros` | `InputManager` (keys, mouse, CPS counter, chat typing guard), `KeybindManager` (chords, press/hold/toggle, runtime rebinding, conflict detection), cancellable `MacroEngine` (steps, delays, cooldowns, concurrency modes) |
-| **UI, HUD & Canvas** | `sploop.io-api/ui` | `CanvasHook` + `OverlayRenderer` (tracers, hitboxes, range rings, health bars, labels, crosshair, world/screen projection), `HudManager` (draggable FPS/Ping/CPS/Keystrokes/Resources widgets + toasts + dark/light/glass themes), `MenuBuilder` (floating settings panel) |
-| **Bot & Math** | `sploop.io-api/bot` | `Vec2`, `GameMath` (angle diff, lead prediction, obstacle avoidance), `TargetSelector`, tick-driven `StateMachine`, chat `CommandRouter` |
+| **Presets *(New)*** | `sploop.io-api/presets` | 1-line `legitHud`, `autoHeal`, `quickPlace`, `hatSwapper`, `espOverlay`, `autoRespawn`, `combatBot` |
+| **Core** | `sploop.io-api/core` | `ModBuilder` (`api.createMod`), `StatsTracker` (K/D, streaks, damage, peak gold), `EventBus`, `StorageManager`, `LoopManager`, `ModManager` |
+| **Game Data** | `sploop.io-api/data` | `GameData` (weapons, hats, food, buildings, mobs, biomes, ranks — all runtime-extensible), `PacketRegistry` |
+| **WebSocket & State** | `sploop.io-api/ws` | `SocketHook` (interceptors + clean teardown), `PacketCodec` (JSON/binary), `PacketDebugger` *(New)*, `WorldState` (auto ping RTT, enemies/teammates/mobs/distance), `GameActions` |
+| **Keybinds & Macros** | `sploop.io-api/macros` | `InputManager` (CPS + `.closest()` chat typing guard), `KeybindManager` (combos, standalone modifiers, hold/toggle, persistence), cancellable `MacroEngine` |
+| **UI, Audio & Theme** | `sploop.io-api/ui` | `HudManager` (7 draggable widgets incl. `stats` & `coords` + toasts), `MenuBuilder`, `CanvasHook`, `OverlayRenderer`, `SoundManager` *(New)*, `ThemeManager` *(New)* |
+| **Bot & Math** | `sploop.io-api/bot` | `Vec2`, `GameMath` (lead prediction, obstacle avoidance), `TargetSelector`, `StateMachine`, `CommandRouter` |
 
 ---
 
-## Quickstarts
+## Fluent Mod Builder Example
 
-### 1. Legit HUD & Settings Menu
 ```ts
-import { createSploopAPI } from "sploop.io-api";
-
-const api = createSploopAPI({ hudTheme: "glass", menuToggleKey: "ShiftRight" }).start();
-api.hud.enableWidget("fps");
-api.hud.enableWidget("cps");
-api.hud.enableWidget("keystrokes");
-
-api.menu.addSection({
-  id: "hud",
-  title: "HUD",
-  controls: [
-    {
-      type: "select",
-      key: "theme",
-      label: "Theme",
-      options: ["glass", "dark", "light"],
-      defaultValue: "glass",
-      onChange: (t) => api.hud.setTheme(t as "glass" | "dark" | "light"),
-    },
-  ],
-});
-```
-
-### 2. Macros & Keybinds (Chat-Safe)
-```ts
-import { createSploopAPI } from "sploop.io-api";
-
-const api = createSploopAPI().start();
-const spike = api.data.getItemByName("Spike")!;
-const katana = api.data.getItemByName("Katana")!;
-
-api.macros.define(
-  "quick-spike",
-  (b) => b.place(spike.id).delay(45).selectItem(katana.id),
-  { cooldownMs: 120, concurrency: "ignore" },
-);
-
-api.keybinds.register({
-  id: "spike-key",
-  combo: "KeyV",
-  mode: "press",
-  onTrigger: () => void api.macros.run("quick-spike"),
-});
-```
-
-### 3. Bot State Machine & Chat Commands
-```ts
-import { createSploopAPI, StateMachine, Vec2 } from "sploop.io-api";
-
-const api = createSploopAPI({ commandPrefix: "!" }).start();
-
-const fsm = new StateMachine<typeof api>().addState({
-  name: "combat",
-  onTick(_dt, ctx) {
-    const enemy = ctx.targets.select({ types: ["player"], excludeClan: true, maxRange: 400 });
-    if (!enemy) return;
-    const me = ctx.world.getLocalPlayer();
-    const angle = new Vec2(me.x, me.y).angleTo(enemy);
-    ctx.actions.aim(angle);
-    ctx.actions.attack(angle);
-  },
-});
-fsm.setState("combat", api);
-```
-
-### 4. Adapting to Sploop.io Protocol Updates
-All opcodes, binary codecs, and DOM selectors are overridable at runtime without waiting for a library update:
-```ts
-api.packets.override({ ATTACK: 19, EQUIP_HAT: 24 });
-api.codec.registerEncoder("ANGLE", (opcode, payload) => {
-  const { angle } = payload as { angle: number };
-  return new Uint8Array([opcode, Math.round(angle * 40) & 0xff]);
-});
+api.createMod("my-pack", "My Pack", "1.0.0")
+  .description("Stats HUD + quick spike + sound alerts")
+  .withHud("fps", "ping", "stats", "coords")
+  .withSetting("autoSound", true, {
+    type: "toggle",
+    key: "autoSound",
+    label: "Kill Sound",
+    defaultValue: true,
+  })
+  .withMacro("spike", (b) => b.place(14).delay(45).selectItem(3), { cooldownMs: 120 })
+  .withKeybind("spike-key", "KeyV", () => void api.macros.run("spike"))
+  .register();
 ```
 
 ---
@@ -130,7 +89,7 @@ api.codec.registerEncoder("ANGLE", (opcode, payload) => {
 
 ```bash
 npm run typecheck   # TypeScript strict check
-npm test            # Run all Vitest suites
+npm test            # Run all 40 Vitest tests
 npm run build       # Build ESM, CJS, .d.ts, and dist/sploop-api.global.js
 ```
 

@@ -142,4 +142,19 @@ describe("macros", () => {
     keybinds.detach();
     input.detach();
   });
+
+  it("InputManager.isTypingInInput() matches children nested inside a configured chat wrapper selector", () => {
+    const input = new InputManager({ chatSelectors: [".custom-chat-box"] });
+    const wrapper = document.createElement("div");
+    wrapper.className = "custom-chat-box";
+    const child = document.createElement("div");
+    child.tabIndex = 0;
+    wrapper.appendChild(child);
+    document.body.appendChild(wrapper);
+
+    child.focus();
+    expect(input.isTypingInInput()).toBe(true);
+    child.blur();
+    wrapper.remove();
+  });
 });

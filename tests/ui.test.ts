@@ -111,4 +111,25 @@ describe("ui", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyG" }));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("HudManager supports stats/coords widgets, position reset, and clears toast timers on unmount", () => {
+    const clearSpy = vi.spyOn(globalThis, "clearTimeout");
+    const storage = new StorageManager("hud-v2-test");
+    const hud = new HudManager({ storage });
+    hud.mount();
+    hud.enableWidget("stats");
+    hud.enableWidget("coords");
+    hud.setWidgetPosition("stats", 200, 300);
+    hud.update({
+      stats: { kills: 5, deaths: 1, kdRatio: 5, currentStreak: 3 },
+      coords: { x: 1234, y: 5678, nearbyCount: 4 },
+    });
+    expect(document.body.textContent).toContain("5");
+    expect(document.body.textContent).toContain("1234");
+    hud.toast("Pending toast", { durationMs: 5000 });
+    hud.resetPositions();
+    hud.unmount();
+    expect(clearSpy).toHaveBeenCalled();
+    clearSpy.mockRestore();
+  });
 });

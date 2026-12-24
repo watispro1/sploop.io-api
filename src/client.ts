@@ -2,54 +2,87 @@ import { EventBus } from "./core/events.js";
 import { StorageManager } from "./core/storage.js";
 import { LoopManager } from "./core/loop.js";
 import { ModManager } from "./core/mods.js";
+import { StatsTracker } from "./core/stats.js";
+import { ModBuilder } from "./core/mod-builder.js";
 import { GameData } from "./data/catalog.js";
 import { PacketRegistry, type PacketType } from "./data/packets.js";
 import { PacketCodec, type PacketFormat } from "./ws/codec.js";
 import { SocketHook } from "./ws/socket-hook.js";
 import { WorldState, type ChatMessage } from "./ws/world-state.js";
 import { GameActions } from "./ws/actions.js";
+import { PacketDebugger } from "./ws/debugger.js";
 import { InputManager } from "./macros/input.js";
 import { KeybindManager } from "./macros/keybinds.js";
 import { MacroEngine } from "./macros/macro-engine.js";
 import { CanvasHook } from "./ui/canvas-hook.js";
 import { HudManager, type HudTheme } from "./ui/hud.js";
 import { MenuBuilder } from "./ui/menu.js";
+import { SoundManager } from "./ui/sound.js";
+import { ThemeManager } from "./ui/theme.js";
 import { TargetSelector } from "./bot/target-selector.js";
 import { CommandRouter } from "./bot/commands.js";
+import { Presets } from "./presets/index.js";
 
 export interface SploopAPIOptions {
+  /** Storage namespace prefix (default: "sploop-api"). */
   namespace?: string;
+  /** Runtime packet opcode overrides if Sploop.io updates. */
   packetOverrides?: Partial<Record<PacketType, number>>;
+  /** Default outgoing packet wire format ("json" | "binary"). */
   packetFormat?: PacketFormat;
+  /** Chat command prefix (default: "!"). */
   commandPrefix?: string;
+  /** Initial HUD theme ("glass" | "dark" | "light"). */
   hudTheme?: HudTheme;
+  /** Keybind to open/close the floating settings menu (default: "ShiftRight"). */
   menuToggleKey?: string;
+  /** Auto-mount canvas overlay, HUD, and settings menu on start() (default: true). */
   autoMountUi?: boolean;
+  /** Optional custom DOM selectors for game canvas and chat input. */
   selectors?: {
     canvas?: string;
     chat?: string[];
   };
 }
 
+/**
+ * Main entry point for `sploop.io-api`. Coordinates all subsystems
+ * (`core`, `data`, `ws`, `macros`, `ui`, `bot`, `presets`) with zero
+ * side effects until `api.start()` is called.
+ *
+ * @example
+ * ```ts
+ * import { createSploopAPI } from "sploop.io-api";
+ *
+ * const api = createSploopAPI({ hudTheme: "glass" }).start();
+ * api.presets.legitHud();
+ * api.presets.quickPlace({ key: "KeyV", itemName: "Spike", switchBackTo: "Katana" });
+ * ```
+ */
 export class SploopAPI {
   readonly events: EventBus<Record<string, unknown>>;
   readonly storage: StorageManager;
   readonly loop: LoopManager;
   readonly mods: ModManager;
+  readonly stats: StatsTracker;
   readonly data: GameData;
   readonly packets: PacketRegistry;
   readonly codec: PacketCodec;
   readonly socket: SocketHook;
   readonly world: WorldState;
   readonly actions: GameActions;
+  readonly debugger: PacketDebugger;
   readonly input: InputManager;
   readonly keybinds: KeybindManager;
   readonly macros: MacroEngine;
   readonly canvas: CanvasHook;
   readonly hud: HudManager;
   readonly menu: MenuBuilder;
+  readonly sound: SoundManager;
+  readonly theme: ThemeManager;
   readonly targets: TargetSelector;
   readonly commands: CommandRouter;
+  readonly presets: Presets;
 
   private readonly autoMountUi: boolean;
   private readonly menuToggleKey: string;
@@ -64,6 +97,7 @@ export class SploopAPI {
     this.storage = new StorageManager(options.namespace ?? "sploop-api");
     this.loop = new LoopManager();
     this.mods = new ModManager({ events: this.events, storage: this.storage });
+    this.stats = new StatsTracker({ events: this.events, storage: this.storage });
 
     this.data = new GameData();
     this.packets = new PacketRegistry(options.packetOverrides);
@@ -74,8 +108,11 @@ export class SploopAPI {
       packets: this.packets,
       defaultFormat: options.packetFormat ?? "json",
     });
-    this.world = new WorldState(this.events);
+    this.world = new WorldState(this.events, {
+      getLastPingSentAt: () => this.socket.getLastPingSentAt(),
+    });
     this.actions = new GameActions(this.socket, this.packets);
+    this.debugger = new PacketDebugger({ events: this.events });
 
     this.input = new InputManager({ chatSelectors: options.selectors?.chat });
     this.keybinds = new KeybindManager({
@@ -88,6 +125,8 @@ export class SploopAPI {
     this.canvas = new CanvasHook({ selector: options.selectors?.canvas });
     this.hud = new HudManager({ storage: this.storage, theme: options.hudTheme });
     this.menu = new MenuBuilder({ storage: this.storage });
+    this.sound = new SoundManager({ storage: this.storage });
+    this.theme = new ThemeManager({ storage: this.storage });
 
     this.targets = new TargetSelector(this.world);
     this.commands = new CommandRouter({
@@ -99,6 +138,19 @@ export class SploopAPI {
         return Boolean(me.clanId && other?.clanId && me.clanId === other.clanId);
       },
     });
+    this.presets = new Presets(this);
+  }
+
+  /**
+   * Creates a fluent `ModBuilder` to define settings, keybinds, macros,
+   * HUD widgets, commands, and tick/render hooks in one chain.
+   */
+  createMod<S extends Record<string, unknown> = Record<string, unknown>>(
+    id: string,
+    name: string,
+    version = "1.0.0",
+  ): ModBuilder<S> {
+    return new ModBuilder<S>(this, id, name, version);
   }
 
   start(): this {
@@ -106,6 +158,7 @@ export class SploopAPI {
     this.started = true;
 
     this.world.attach();
+    this.stats.attach();
     this.socket.hook();
     this.input.attach();
     this.keybinds.attach();
@@ -114,6 +167,7 @@ export class SploopAPI {
       this.canvas.attach();
       this.hud.mount();
       this.menu.mount();
+      this.theme.applyStyles();
     }
 
     this.keybinds.register({
@@ -128,6 +182,8 @@ export class SploopAPI {
       this.loop.onTick((dt, now) => {
         this.events.emit("tick", { dt, now });
         this.mods.tick(dt);
+        const me = this.world.getLocalPlayer();
+        const statsSnap = this.stats.getSnapshot();
         this.hud.update({
           fps: this.loop.getFps(),
           ping: this.world.getPing(),
@@ -140,11 +196,34 @@ export class SploopAPI {
             d: this.input.isKeyDown("KeyD"),
             space: this.input.isKeyDown("Space"),
           },
-          resources: this.world.getLocalPlayer().resources,
+          resources: me.resources,
+          stats: {
+            kills: statsSnap.kills,
+            deaths: statsSnap.deaths,
+            kdRatio: statsSnap.kdRatio,
+            currentStreak: statsSnap.currentStreak,
+          },
+          coords: {
+            x: me.x,
+            y: me.y,
+            nearbyCount: this.world.getEnemies().length,
+          },
         });
       }),
       this.loop.onRender((dt, now) => {
-        this.canvas.getRenderer()?.clear();
+        const renderer = this.canvas.getRenderer();
+        renderer?.clear();
+        const ch = this.theme.getCrosshairConfig();
+        if (renderer && ch.style !== "none") {
+          const mouse = this.input.getMousePos();
+          if (ch.style === "dot") {
+            renderer.drawCircle(mouse.x, mouse.y, Math.max(2, ch.size / 3), { color: ch.color, fill: ch.color });
+          } else if (ch.style === "circle") {
+            renderer.drawCircle(mouse.x, mouse.y, ch.size, { color: ch.color, lineWidth: 2 });
+          } else {
+            renderer.drawCrosshair(mouse.x, mouse.y, ch.size, ch.color, ch.style === "tactical" ? 4 : 2);
+          }
+        }
         this.events.emit("render", { dt, now });
         this.mods.render(dt);
       }),
@@ -170,6 +249,8 @@ export class SploopAPI {
 
     this.macros.cancelAll();
     this.mods.destroyAll();
+    this.debugger.stop();
+    this.stats.destroy();
     this.keybinds.unregister("__sploop_menu_toggle__");
     this.keybinds.detach();
     this.input.detach();
@@ -178,6 +259,8 @@ export class SploopAPI {
     this.canvas.detach();
     this.hud.unmount();
     this.menu.unmount();
+    this.sound.destroy();
+    this.theme.destroy();
   }
 
   isStarted(): boolean {
@@ -187,10 +270,12 @@ export class SploopAPI {
 
 let defaultInstance: SploopAPI | null = null;
 
+/** Creates a fresh `SploopAPI` instance (call `.start()` to activate hooks). */
 export function createSploopAPI(options?: SploopAPIOptions): SploopAPI {
   return new SploopAPI(options);
 }
 
+/** Returns a lazy singleton `SploopAPI` instance without eagerly calling `start()`. */
 export function getDefaultAPI(): SploopAPI {
   if (!defaultInstance) {
     defaultInstance = new SploopAPI();

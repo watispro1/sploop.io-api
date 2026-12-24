@@ -10,8 +10,8 @@
         localStorage.getItem("color-scheme") ?? "light dark";
     } catch {}
   </script>
-  <title>sploop.io-api — All-in-One Sploop.io Modding, Macro &amp; Bot SDK</title>
-  <meta name="description" content="Zero-dependency TypeScript SDK for building Sploop.io legit HUDs, keybind macros, WebSocket hooks, canvas overlays, and bot state machines. Available on npm and Tampermonkey CDN.">
+  <title>sploop.io-api v2 — All-in-One Sploop.io Modding, Macro &amp; AI-Ready SDK</title>
+  <meta name="description" content="Zero-dependency TypeScript SDK for building Sploop.io legit HUDs, keybind macros, presets, WebSocket hooks, sound alerts, visual themes, and bot assistants — built for humans and AI coding assistants.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -25,10 +25,12 @@
         <span>sploop.io-api</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#quickstarts">Quickstarts</a>
-        <a href="#subsystems">Subsystems</a>
-        <a href="#catalog">Game Catalog</a>
-        <a href="#playground">Macro Builder</a>
+        <a href="#beginner">3-Min Guide</a>
+        <a href="#ai-coding">Code with AI</a>
+        <a href="#quickstarts">Examples</a>
+        <a href="#subsystems">Modules</a>
+        <a href="#catalog">Item IDs</a>
+        <a href="#playground">Mod Generator</a>
       </nav>
       <div class="header-actions">
         <a class="icon-btn" href="https://www.npmjs.com/package/sploop.io-api" target="_blank" rel="noreferrer">npm</a>
@@ -48,17 +50,18 @@
         <div>
           <h1>Build Sploop.io mods, macros &amp; HUDs in minutes.</h1>
           <p class="hero-lead">
-            A zero-dependency TypeScript SDK packing WebSocket hooks, live world state, chat-safe keybinds, cancellable macros, legit HUD widgets, canvas overlays, and bot utilities into one clean package.
+            The zero-dependency TypeScript SDK for Sploop.io — now in <strong>v2.0</strong> with 1-line presets, a fluent Mod Builder, live K/D stats, sound alerts, visual themes, a packet debugger, and built-in <code>llms.txt</code> docs so AI assistants write working mods on the first try.
           </p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="#quickstarts">Get Started</a>
-            <a class="btn btn-secondary" href="https://www.npmjs.com/package/sploop.io-api" target="_blank" rel="noreferrer">View on npm (v1.0.0)</a>
-            <a class="btn btn-secondary" href="#catalog">Browse Item IDs</a>
+            <a class="btn btn-primary" href="#playground">Generate a Mod</a>
+            <a class="btn btn-secondary" href="#ai-coding">Code with AI (llms.txt)</a>
+            <a class="btn btn-secondary" href="https://www.npmjs.com/package/sploop.io-api" target="_blank" rel="noreferrer">npm v2.0.0</a>
           </div>
           <div class="hero-meta">
             <span><strong>0</strong> runtime deps</span>
-            <span><strong>6</strong> modular subsystems</span>
-            <span><strong>ESM / CJS / IIFE</strong> + full TypeScript types</span>
+            <span><strong>7</strong> modular subsystems</span>
+            <span><strong>40</strong> passing tests</span>
+            <span><strong>AI-ready</strong> <code>llms.txt</code></span>
           </div>
         </div>
 
@@ -73,6 +76,72 @@
             <code id="cmd-cdn">// @require https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js</code>
             <button class="copy-btn" type="button" data-copy="#cmd-cdn">Copy</button>
           </div>
+          <p class="install-label">AI Context URL (Cursor / Claude / ChatGPT)</p>
+          <div class="install-row">
+            <code id="cmd-llms">https://watispro1.github.io/sploop.io-api/llms-full.txt</code>
+            <button class="copy-btn" type="button" data-copy="#cmd-llms">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="beginner" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Your First Sploop.io Mod in 3 Minutes</h2>
+          <p>Never made a mod before? You don't need Node.js or a bundler to start.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">1</span>
+            <h3>Install Tampermonkey</h3>
+            <p>Install the free Tampermonkey or Violentmonkey browser extension and click <strong>Create a new script</strong>.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">2</span>
+            <h3>Add 1 Line of <code>@require</code></h3>
+            <p>Include our CDN bundle via <code>@require</code> — or use the <a href="#playground">Mod Generator</a> below to download a ready-to-paste <code>.user.js</code> file.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">3</span>
+            <h3>Open Sploop.io &amp; Press RightShift</h3>
+            <p>Your HUD widgets, keybinds, macros, and floating settings menu activate automatically when you call <code>api.start()</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="ai-coding" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Coding Mods with AI (ChatGPT, Claude, Cursor, Gemini)</h2>
+          <p>Stop fighting hallucinated methods. Copy our official <code>llms.txt</code> prompt into any AI chat and describe the exact Sploop.io mod you want.</p>
+        </div>
+
+        <div class="ai-card">
+          <div>
+            <h3>One-Click AI Modding Prompt</h3>
+            <p style="margin: 0.4rem 0 0; color: var(--text-muted); font-size: 0.94rem;">
+              Clicking <strong>Copy AI Prompt</strong> copies a complete system prompt + exact <code>sploop.io-api</code> v2.0 reference directly to your clipboard. Paste it into ChatGPT, Claude, or Gemini and replace the last line with what you want your mod to do.
+            </p>
+            <div class="ai-actions">
+              <button id="btn-copy-ai-prompt" class="btn btn-primary" type="button">Copy AI Prompt</button>
+              <button id="btn-copy-llms" class="btn btn-secondary" type="button">Copy llms.txt</button>
+              <a class="btn btn-secondary" href="./llms-full.txt" target="_blank" rel="noreferrer">Open llms-full.txt</a>
+            </div>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>Example prompt you can ask AI</span>
+            </div>
+            <pre><code>"Using sploop.io-api v2, write a Tampermonkey script that:
+1. Shows FPS, Ping, CPS, and K/D stats in glass theme
+2. Quick-places a Spike on KeyV and switches to Katana
+3. Swaps to Berserker on KeyB and Crystal Gear on KeyC
+4. Plays a sound alert on low HP and adds a RightShift menu"</code></pre>
+          </div>
         </div>
       </div>
     </section>
@@ -80,90 +149,102 @@
     <section id="quickstarts" class="section">
       <div class="container">
         <div class="section-head">
-          <h2>Quickstarts</h2>
-          <p>Pick what you're building — every mod shares the same lazy-start <code>SploopAPI</code> runtime with zero side effects until <code>api.start()</code>.</p>
+          <h2>Quickstart Examples</h2>
+          <p>Start with 1-line <code>api.presets</code>, compose mods with <code>api.createMod()</code>, or go low-level with <code>api.socket</code> and <code>api.debugger</code>.</p>
         </div>
 
         <div class="tabs" id="quickstart-tabs">
           <div class="tablist" role="tablist" aria-label="Quickstart examples">
-            <button type="button" role="tab" id="tab-hud" aria-selected="true" tabindex="0">Legit HUD</button>
-            <button type="button" role="tab" id="tab-macro" aria-selected="false" tabindex="-1">Macros &amp; Keybinds</button>
+            <button type="button" role="tab" id="tab-presets" aria-selected="true" tabindex="0">1-Line Presets</button>
+            <button type="button" role="tab" id="tab-builder" aria-selected="false" tabindex="-1">Fluent Mod Builder</button>
+            <button type="button" role="tab" id="tab-hud" aria-selected="false" tabindex="-1">HUD, Theme &amp; Sound</button>
             <button type="button" role="tab" id="tab-bot" aria-selected="false" tabindex="-1">Bot &amp; FSM</button>
-            <button type="button" role="tab" id="tab-userscript" aria-selected="false" tabindex="-1">Tampermonkey</button>
-            <button type="button" role="tab" id="tab-protocol" aria-selected="false" tabindex="-1">Protocol Overrides</button>
+            <button type="button" role="tab" id="tab-debug" aria-selected="false" tabindex="-1">Packet Debugger</button>
           </div>
 
           <div class="tab-panels">
-            <div role="tabpanel" aria-labelledby="tab-hud" tabindex="0">
+            <div role="tabpanel" aria-labelledby="tab-presets" tabindex="0">
               <div class="panel-inner">
                 <div class="code-card">
                   <div class="code-card-head">
-                    <span>legit-hud.ts</span>
-                    <button class="copy-btn" type="button" data-copy="#code-hud">Copy</button>
+                    <span>presets-quickstart.ts</span>
+                    <button class="copy-btn" type="button" data-copy="#code-presets">Copy</button>
                   </div>
-                  <pre><code id="code-hud">import { createSploopAPI } from "sploop.io-api";
+                  <pre><code id="code-presets">import { createSploopAPI } from "sploop.io-api";
 
-const api = createSploopAPI({ hudTheme: "glass", menuToggleKey: "ShiftRight" }).start();
+const api = createSploopAPI({ hudTheme: "glass" }).start();
 
-api.hud.enableWidget("fps");
-api.hud.enableWidget("ping");
-api.hud.enableWidget("cps");
-api.hud.enableWidget("keystrokes");
-
-api.menu.addSection({
-  id: "hud",
-  title: "Legit HUD",
-  controls: [
-    {
-      type: "select",
-      key: "theme",
-      label: "Theme",
-      options: ["glass", "dark", "light"],
-      defaultValue: "glass",
-      onChange: (theme) =&gt; api.hud.setTheme(theme as "glass" | "dark" | "light"),
-    },
-  ],
-});
-
-api.hud.toast("Legit HUD loaded — press RightShift for settings!");</code></pre>
+// Everything in 5 readable lines:
+api.presets.legitHud({ widgets: ["fps", "ping", "cps", "keystrokes", "stats", "coords"] });
+api.presets.quickPlace({ key: "KeyV", itemName: "Spike", switchBackTo: "Katana" });
+api.presets.hatSwapper({ binds: { KeyB: "Berserker", KeyC: "Crystal Gear" }, toast: true });
+api.presets.autoHeal({ threshold: 70, itemName: "Cookie", soundAlert: true });
+api.presets.espOverlay({ tracers: true, hitboxes: true, healthBars: true, rangeRing: 115 });</code></pre>
                 </div>
               </div>
             </div>
 
-            <div role="tabpanel" aria-labelledby="tab-macro" hidden="until-found">
+            <div role="tabpanel" aria-labelledby="tab-builder" hidden="until-found">
               <div class="panel-inner">
                 <div class="code-card">
                   <div class="code-card-head">
-                    <span>macro-pack.ts</span>
-                    <button class="copy-btn" type="button" data-copy="#code-macro">Copy</button>
+                    <span>fluent-mod.ts</span>
+                    <button class="copy-btn" type="button" data-copy="#code-builder">Copy</button>
                   </div>
-                  <pre><code id="code-macro">import { createSploopAPI } from "sploop.io-api";
+                  <pre><code id="code-builder">import { createSploopAPI } from "sploop.io-api";
 
 const api = createSploopAPI().start();
-const spike = api.data.getItemByName("Spike")!;
-const katana = api.data.getItemByName("Katana")!;
-const berserker = api.data.getHatByName("Berserker")!;
-const crystal = api.data.getHatByName("Crystal Gear")!;
 
-api.macros.define(
-  "quick-spike",
-  (b) =&gt; b.place(spike.id).delay(45).selectItem(katana.id),
-  { cooldownMs: 120, concurrency: "ignore" }
-);
+api.createMod("my-pack", "My Custom Pack", "1.0.0")
+  .description("Combines HUD, settings menu, burst macro, and chat commands")
+  .withHud("fps", "ping", "stats")
+  .withSetting("burstMs", 85, {
+    type: "slider",
+    key: "burstMs",
+    label: "Burst Delay (ms)",
+    min: 40,
+    max: 160,
+    defaultValue: 85,
+  })
+  .withMacro("burst", (b) =&gt; {
+    const berserker = api.data.getHatByName("Berserker")!;
+    const crystal = api.data.getHatByName("Crystal Gear")!;
+    b.equipHat(berserker.id).attack().delay(85).stopAttack().equipHat(crystal.id);
+  }, { cooldownMs: 250, concurrency: "restart" })
+  .withKeybind("burst-key", "Shift+KeyR", () =&gt; void api.macros.run("burst"))
+  .withCommand({
+    name: "stats",
+    permission: "self",
+    handler: () =&gt; {
+      const s = api.stats.getSnapshot();
+      api.hud.toast(`K/D: ${s.kills}/${s.deaths} · Best Streak: ${s.bestStreak}`);
+    },
+  })
+  .register();</code></pre>
+                </div>
+              </div>
+            </div>
 
-api.macros.define(
-  "burst-swap",
-  (b) =&gt; b.equipHat(berserker.id).attack().delay(90).stopAttack().equipHat(crystal.id),
-  { cooldownMs: 250, concurrency: "restart" }
-);
+            <div role="tabpanel" aria-labelledby="tab-hud" hidden="until-found">
+              <div class="panel-inner">
+                <div class="code-card">
+                  <div class="code-card-head">
+                    <span>theme-and-sound.ts</span>
+                    <button class="copy-btn" type="button" data-copy="#code-hud">Copy</button>
+                  </div>
+                  <pre><code id="code-hud">import { createSploopAPI } from "sploop.io-api";
 
-// Automatically ignored while typing in Sploop chat
-api.keybinds.register({
-  id: "spike-key",
-  combo: "KeyV",
-  mode: "press",
-  onTrigger: () =&gt; void api.macros.run("quick-spike"),
-});</code></pre>
+const api = createSploopAPI({ hudTheme: "glass" }).start();
+
+// Transparent menus, clutter removal, and tactical crosshair
+api.theme.setTransparentUi(true);
+api.theme.setHideClutter(true);
+api.theme.setCustomCrosshair("tactical", "#52c47d", 12);
+
+// Zero-dependency Web Audio synth alerts
+api.sound.setVolume(0.5);
+api.events.on("stats:update", () =&gt; api.sound.play("kill"));
+api.events.on("player:damage", () =&gt; api.sound.play("hit"));</code></pre>
                 </div>
               </div>
             </div>
@@ -175,83 +256,44 @@ api.keybinds.register({
                     <span>bot-assistant.ts</span>
                     <button class="copy-btn" type="button" data-copy="#code-bot">Copy</button>
                   </div>
-                  <pre><code id="code-bot">import { createSploopAPI, StateMachine, Vec2 } from "sploop.io-api";
+                  <pre><code id="code-bot">import { createSploopAPI, StateMachine, Vec2, GameMath } from "sploop.io-api";
 
 const api = createSploopAPI({ commandPrefix: "!" }).start();
-const apple = api.data.getItemByName("Apple")!;
 
-const fsm = new StateMachine&lt;typeof api&gt;()
-  .addState({
-    name: "combat",
-    onTick(_dt, ctx) {
-      const me = ctx.world.getLocalPlayer();
-      if (me.health &lt; 55) return "heal";
-      const enemy = ctx.targets.select({ types: ["player"], excludeClan: true, maxRange: 420 });
-      if (!enemy) return;
-      const angle = new Vec2(me.x, me.y).angleTo(enemy);
-      ctx.actions.aim(angle);
-      ctx.actions.attack(angle);
-    },
-  })
-  .addState({
-    name: "heal",
-    onEnter: (ctx) =&gt; void ctx.actions.placeItem(apple.id),
-    onTick: (_dt, ctx) =&gt; (ctx.world.getLocalPlayer().health &gt;= 85 ? "combat" : undefined),
-  });
+// One-line chat-toggled combat assistant ("!bot on" / "!bot off")
+api.presets.combatBot({
+  triggerCommand: "bot",
+  attackRange: 420,
+  healThreshold: 55,
+  foodItem: "Apple",
+});
 
-fsm.setState("combat", api);</code></pre>
+// Or build your own StateMachine with lead prediction:
+const lead = GameMath.predictPosition(new Vec2(300, 100), new Vec2(0, 40), 900, new Vec2(0, 0));</code></pre>
                 </div>
               </div>
             </div>
 
-            <div role="tabpanel" aria-labelledby="tab-userscript" hidden="until-found">
+            <div role="tabpanel" aria-labelledby="tab-debug" hidden="until-found">
               <div class="panel-inner">
                 <div class="code-card">
                   <div class="code-card-head">
-                    <span>sploop-mod.user.js</span>
-                    <button class="copy-btn" type="button" data-copy="#code-userscript">Copy</button>
+                    <span>packet-debugger.ts</span>
+                    <button class="copy-btn" type="button" data-copy="#code-debug">Copy</button>
                   </div>
-                  <pre><code id="code-userscript">// ==UserScript==
-// @name         My Sploop.io Mod
-// @match        *://sploop.io/*
-// @require      https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js
-// @grant        none
-// ==/UserScript==
-
-(function () {
-  const { createSploopAPI } = window.SploopAPI;
-  const api = createSploopAPI({ hudTheme: "glass" }).start();
-
-  api.hud.enableWidget("fps");
-  api.hud.enableWidget("cps");
-  api.hud.toast("SploopAPI ready!");
-})();</code></pre>
-                </div>
-              </div>
-            </div>
-
-            <div role="tabpanel" aria-labelledby="tab-protocol" hidden="until-found">
-              <div class="panel-inner">
-                <div class="code-card">
-                  <div class="code-card-head">
-                    <span>protocol-override.ts</span>
-                    <button class="copy-btn" type="button" data-copy="#code-protocol">Copy</button>
-                  </div>
-                  <pre><code id="code-protocol">import { createSploopAPI } from "sploop.io-api";
+                  <pre><code id="code-debug">import { createSploopAPI } from "sploop.io-api";
 
 const api = createSploopAPI().start();
 
-// Patch opcodes at runtime if Sploop.io updates
-api.packets.override({
-  ATTACK: 19,
-  EQUIP_HAT: 24,
-});
+// Inspect live incoming/outgoing packets in DevTools console
+api.debugger.enableConsoleLog({ direction: "in" });
+console.log(api.debugger.getStats());
 
-// Register a custom binary encoder or decoder for any packet type
-api.codec.registerEncoder("ANGLE", (opcode, payload) =&gt; {
-  const { angle } = payload as { angle: number };
-  return new Uint8Array([opcode, Math.round(angle * 40) &amp; 0xff]);
-});</code></pre>
+// Override opcodes at runtime if Sploop.io updates
+api.packets.override({ ATTACK: 19, EQUIP_HAT: 24 });
+
+// Export recorded packets as JSON to share or paste into AI
+const logJson = api.debugger.exportJSON({ limit: 50 });</code></pre>
                 </div>
               </div>
             </div>
@@ -263,21 +305,38 @@ api.codec.registerEncoder("ANGLE", (opcode, payload) =&gt; {
     <section id="subsystems" class="section">
       <div class="container">
         <div class="section-head">
-          <h2>Six Modular Subsystems</h2>
-          <p>Import everything from <code>sploop.io-api</code> or pull individual tree-shakeable subpath exports.</p>
+          <h2>Seven Modular Subsystems</h2>
+          <p>Import everything from <code>sploop.io-api</code> or pull tree-shakeable subpath exports.</p>
         </div>
 
         <div class="subsystem-grid">
           <article class="subsystem-card">
             <div class="subsystem-top">
+              <h3>Presets (New in v2)</h3>
+              <span class="subpath">sploop.io-api/presets</span>
+            </div>
+            <p>Plug-and-play recipes for legit HUDs, auto-heal, quick-place macros, multi-hat swappers, ESP overlays, auto-respawn, and combat bots.</p>
+            <div class="api-tags">
+              <span class="api-tag">legitHud</span>
+              <span class="api-tag">quickPlace</span>
+              <span class="api-tag">hatSwapper</span>
+              <span class="api-tag">autoHeal</span>
+              <span class="api-tag">espOverlay</span>
+              <span class="api-tag">combatBot</span>
+            </div>
+          </article>
+
+          <article class="subsystem-card">
+            <div class="subsystem-top">
               <h3>Core Runtime</h3>
               <span class="subpath">sploop.io-api/core</span>
             </div>
-            <p>Typed pub/sub events, namespaced persistence with JSON export/import, rAF loop with FPS tracking, and error-isolated mod lifecycle management.</p>
+            <p>Fluent <code>ModBuilder</code>, live K/D &amp; streak <code>StatsTracker</code>, typed pub/sub events, namespaced storage, and rAF loop.</p>
             <div class="api-tags">
+              <span class="api-tag">ModBuilder</span>
+              <span class="api-tag">StatsTracker</span>
               <span class="api-tag">EventBus</span>
               <span class="api-tag">StorageManager</span>
-              <span class="api-tag">LoopManager</span>
               <span class="api-tag">ModManager</span>
             </div>
           </article>
@@ -298,13 +357,14 @@ api.codec.registerEncoder("ANGLE", (opcode, payload) =&gt; {
 
           <article class="subsystem-card">
             <div class="subsystem-top">
-              <h3>WebSocket &amp; State</h3>
+              <h3>WebSocket &amp; Debugger</h3>
               <span class="subpath">sploop.io-api/ws</span>
             </div>
-            <p>Idempotent WebSocket proxy with packet interceptors, JSON/binary codec, live reactive entity &amp; player store, and high-level game actions.</p>
+            <p>Idempotent WebSocket hook with interceptors, JSON/binary codec, live <code>PacketDebugger</code>, reactive <code>WorldState</code>, and game actions.</p>
             <div class="api-tags">
               <span class="api-tag">SocketHook</span>
               <span class="api-tag">PacketCodec</span>
+              <span class="api-tag">PacketDebugger</span>
               <span class="api-tag">WorldState</span>
               <span class="api-tag">GameActions</span>
             </div>
@@ -315,7 +375,7 @@ api.codec.registerEncoder("ANGLE", (opcode, payload) =&gt; {
               <h3>Keybinds &amp; Macros</h3>
               <span class="subpath">sploop.io-api/macros</span>
             </div>
-            <p>Chat-safe input tracker with CPS counter, persistent press/hold/toggle keybinds, and abortable timed macro sequences with cooldowns.</p>
+            <p>Chat-safe input tracker with CPS counter, persistent press/hold/toggle keybinds, and abortable timed macro sequences.</p>
             <div class="api-tags">
               <span class="api-tag">InputManager</span>
               <span class="api-tag">KeybindManager</span>
@@ -326,15 +386,16 @@ api.codec.registerEncoder("ANGLE", (opcode, payload) =&gt; {
 
           <article class="subsystem-card">
             <div class="subsystem-top">
-              <h3>UI, HUD &amp; Canvas</h3>
+              <h3>UI, Audio &amp; Themes</h3>
               <span class="subpath">sploop.io-api/ui</span>
             </div>
-            <p>Synced transparent canvas overlay with world/screen math, draggable legit HUD widgets, toast notifications, and a declarative settings menu.</p>
+            <p>7 draggable HUD widgets (incl. K/D stats &amp; coords), floating settings menu, canvas overlay, Web Audio <code>SoundManager</code>, and <code>ThemeManager</code>.</p>
             <div class="api-tags">
-              <span class="api-tag">CanvasHook</span>
-              <span class="api-tag">OverlayRenderer</span>
               <span class="api-tag">HudManager</span>
               <span class="api-tag">MenuBuilder</span>
+              <span class="api-tag">OverlayRenderer</span>
+              <span class="api-tag">SoundManager</span>
+              <span class="api-tag">ThemeManager</span>
             </div>
           </article>
 
@@ -394,30 +455,35 @@ api.codec.registerEncoder("ANGLE", (opcode, payload) =&gt; {
     <section id="playground" class="section">
       <div class="container">
         <div class="section-head">
-          <h2>Interactive Macro Snippet Builder</h2>
-          <p>Configure a macro sequence and copy ready-to-run <code>sploop.io-api</code> TypeScript code.</p>
+          <h2>Interactive Mod &amp; Userscript Generator</h2>
+          <p>Toggle the features you want and copy or download a ready-to-run Tampermonkey <code>.user.js</code> script or TypeScript module.</p>
         </div>
 
         <div class="playground-grid">
           <form class="builder-panel" id="macro-form">
             <label class="field">
-              Macro Name
-              <input id="mb-name" type="text" value="quick-spike">
-            </label>
-            <label class="field">
-              Keybind Combo
-              <input id="mb-combo" type="text" value="KeyV">
-            </label>
-            <label class="field">
-              Placeable Item
-              <select id="mb-item">
-                <option value="Spike">Spike</option>
-                <option value="Hard Spike">Hard Spike</option>
-                <option value="Trap">Trap</option>
-                <option value="Boost Pad">Boost Pad</option>
-                <option value="Windmill">Windmill</option>
-                <option value="Apple">Apple</option>
+              Output Format
+              <select id="mb-format">
+                <option value="userscript">Tampermonkey Userscript (.user.js)</option>
+                <option value="npm">npm TypeScript (.ts)</option>
               </select>
+            </label>
+            <label class="field">
+              Mod Name
+              <input id="mb-name" type="text" value="My Sploop Mod">
+            </label>
+            <label class="field">
+              Quick-Place Item &amp; Keybind
+              <div style="display:flex; gap:0.5rem;">
+                <select id="mb-item" style="flex:1;">
+                  <option value="Spike">Spike</option>
+                  <option value="Hard Spike">Hard Spike</option>
+                  <option value="Trap">Trap</option>
+                  <option value="Boost Pad">Boost Pad</option>
+                  <option value="Windmill">Windmill</option>
+                </select>
+                <input id="mb-combo" type="text" value="KeyV" style="width:110px;">
+              </div>
             </label>
             <label class="field">
               Switch Back Weapon
@@ -430,18 +496,21 @@ api.codec.registerEncoder("ANGLE", (opcode, payload) =&gt; {
               </select>
             </label>
             <label class="field">
-              Delay (ms): <span id="mb-delay-val">45</span>ms
+              Macro Delay: <span id="mb-delay-val">45</span>ms
               <input id="mb-delay" type="range" min="15" max="200" step="5" value="45">
             </label>
-            <label class="check-row">
-              <input id="mb-hat" type="checkbox">
-              Equip Crystal Gear after macro
-            </label>
+            <label class="check-row"><input id="mb-hud" type="checkbox" checked> Legit HUD (FPS, Ping, CPS, Keystrokes, Stats)</label>
+            <label class="check-row"><input id="mb-hats" type="checkbox" checked> Hat Swapper (KeyB = Berserker, KeyC = Crystal)</label>
+            <label class="check-row"><input id="mb-heal" type="checkbox"> Auto-Heal below 70 HP (Cookie + sound alert)</label>
+            <label class="check-row"><input id="mb-theme" type="checkbox" checked> Transparent UI + Tactical Crosshair</label>
+            <div class="btn-row">
+              <button id="mb-download" class="btn btn-primary" type="button">Download File</button>
+            </div>
           </form>
 
           <div class="code-card">
             <div class="code-card-head">
-              <span>generated-macro.ts</span>
+              <span id="mb-filename">my-sploop-mod.user.js</span>
               <button class="copy-btn" type="button" data-copy="#mb-output">Copy</button>
             </div>
             <pre><code id="mb-output"></code></pre>
@@ -453,11 +522,12 @@ api.codec.registerEncoder("ANGLE", (opcode, payload) =&gt; {
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>MIT Licensed · <strong>sploop.io-api</strong> v1.0.0</span>
+      <span>MIT Licensed · <strong>sploop.io-api</strong> v2.0.0</span>
       <div class="footer-links">
         <a href="https://www.npmjs.com/package/sploop.io-api" target="_blank" rel="noreferrer">npm Package</a>
         <a href="https://github.com/watispro1/sploop.io-api" target="_blank" rel="noreferrer">GitHub Repo</a>
-        <a href="https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js" target="_blank" rel="noreferrer">jsDelivr Bundle</a>
+        <a href="./llms.txt" target="_blank" rel="noreferrer">llms.txt</a>
+        <a href="./llms-full.txt" target="_blank" rel="noreferrer">llms-full.txt</a>
       </div>
     </div>
   </footer>

@@ -10,6 +10,7 @@ export default defineConfig([
       "macros/index": "src/macros/index.ts",
       "ui/index": "src/ui/index.ts",
       "bot/index": "src/bot/index.ts",
+      "presets/index": "src/presets/index.ts",
     },
     format: ["esm", "cjs"],
     dts: true,

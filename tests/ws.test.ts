@@ -209,4 +209,22 @@ describe("ws", () => {
     const decoded = codec.decode(new Uint8Array([packets.getOpcode("UPDATE_ENTITIES"), 1, 2]), "in");
     expect(decoded.type).toBe("UNKNOWN");
   });
+
+  it("WorldState computes PONG RTT from ping timestamp fallback and exposes mob/teammate/distance helpers", () => {
+    const events = new EventBus<Record<string, unknown>>();
+    const packets = new PacketRegistry();
+    const codec = new PacketCodec(packets);
+    const state = new WorldState(events, { getLastPingSentAt: () => Date.now() - 42 });
+
+    state.applyPacket(codec.decode(JSON.stringify([packets.getOpcode("PONG"), {}]), "in"));
+    expect(state.getPing()).toBeGreaterThanOrEqual(35);
+
+    state.setLocalPlayer({ id: 1, x: 0, y: 0, clanId: "C1" });
+    state.upsertEntity({ id: 2, type: "player", x: 30, y: 40, clanId: "C1" });
+    state.upsertEntity({ id: 3, type: "mob", name: "Wolf", x: 100, y: 0 });
+    expect(state.getTeammates().map((e) => e.id)).toEqual([2]);
+    expect(state.getMobs().map((e) => e.id)).toEqual([3]);
+    expect(state.getDistanceTo(state.getEntity(2)!)).toBeCloseTo(50, 5);
+    expect(state.getAngleTo(state.getEntity(3)!)).toBeCloseTo(0, 5);
+  });
 });

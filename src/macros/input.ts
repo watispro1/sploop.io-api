@@ -101,7 +101,7 @@ export class InputManager {
     if (active.isContentEditable) return true;
     for (const selector of this.chatSelectors) {
       try {
-        if (active.matches?.(selector)) return true;
+        if (active.matches?.(selector) || active.closest?.(selector)) return true;
       } catch {
         // Ignore invalid selector
       }

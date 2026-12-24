@@ -94,24 +94,62 @@
   }
 
   // 3. Copy-to-clipboard buttons
+  async function copyText(text, btn) {
+    try {
+      await navigator.clipboard.writeText(text);
+      const prev = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1500);
+    } catch {
+      // Ignore clipboard restrictions
+    }
+  }
+
   document.querySelectorAll("[data-copy]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
+    btn.addEventListener("click", () => {
       const target = document.querySelector(btn.getAttribute("data-copy"));
-      if (!target) return;
-      try {
-        await navigator.clipboard.writeText(target.textContent ?? "");
-        const prev = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(() => {
-          btn.textContent = prev;
-        }, 1400);
-      } catch {
-        // Ignore clipboard failure in restricted contexts
-      }
+      if (target) void copyText(target.textContent ?? "", btn);
     });
   });
 
-  // 4. Built-in Sploop.io Game Data Explorer
+  // 4. One-click AI Prompt & llms.txt copy buttons
+  const copyPromptBtn = document.getElementById("btn-copy-ai-prompt");
+  const copyLlmsBtn = document.getElementById("btn-copy-llms");
+
+  async function fetchLlmsText() {
+    try {
+      const res = await fetch("./llms.txt");
+      if (res.ok) return await res.text();
+    } catch {
+      // Fallback if opened locally via file://
+    }
+    return "Use sploop.io-api v2.0.0 (https://watispro1.github.io/sploop.io-api/llms-full.txt). Always initialize with createSploopAPI().start() and prefer api.presets.* or api.createMod(...).";
+  }
+
+  if (copyLlmsBtn) {
+    copyLlmsBtn.addEventListener("click", async () => {
+      const text = await fetchLlmsText();
+      await copyText(text, copyLlmsBtn);
+    });
+  }
+
+  if (copyPromptBtn) {
+    copyPromptBtn.addEventListener("click", async () => {
+      const llms = await fetchLlmsText();
+      const prompt = `You are building a Sploop.io browser mod using sploop.io-api v2.0.0.
+Follow this exact API reference and do not invent methods outside it:
+
+${llms}
+
+Task: Write a complete Tampermonkey userscript (.user.js) using @require https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js that:
+- [DESCRIBE YOUR MOD FEATURES HERE]`;
+      await copyText(prompt, copyPromptBtn);
+    });
+  }
+
+  // 5. Built-in Sploop.io Game Data Explorer
   const CATALOG = [
     { id: 0, name: "Tool Hammer", type: "weapon", details: "DMG 25 · Range 65 · Speed 300ms" },
     { id: 1, name: "Sword", type: "weapon", details: "DMG 35 · Range 95 · Speed 300ms" },
@@ -194,52 +232,116 @@
   }
   renderCatalog();
 
-  // 5. Interactive Macro Snippet Builder
+  // 6. Full Userscript & npm Mod Generator
+  const mbFormat = document.getElementById("mb-format");
   const mbName = document.getElementById("mb-name");
   const mbCombo = document.getElementById("mb-combo");
   const mbItem = document.getElementById("mb-item");
   const mbWeapon = document.getElementById("mb-weapon");
   const mbDelay = document.getElementById("mb-delay");
   const mbDelayVal = document.getElementById("mb-delay-val");
-  const mbHat = document.getElementById("mb-hat");
+  const mbHud = document.getElementById("mb-hud");
+  const mbHats = document.getElementById("mb-hats");
+  const mbHeal = document.getElementById("mb-heal");
+  const mbTheme = document.getElementById("mb-theme");
+  const mbFilename = document.getElementById("mb-filename");
   const mbOutput = document.getElementById("mb-output");
+  const mbDownload = document.getElementById("mb-download");
 
-  function renderMacroSnippet() {
-    if (!mbOutput) return;
-    const name = (mbName?.value || "custom-macro").replace(/["\\]/g, "");
+  function buildGeneratedCode() {
+    const format = mbFormat?.value || "userscript";
+    const name = (mbName?.value || "My Sploop Mod").replace(/["\\]/g, "");
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "my-sploop-mod";
     const combo = (mbCombo?.value || "KeyV").replace(/["\\]/g, "");
     const item = mbItem?.value || "Spike";
     const weapon = mbWeapon?.value || "Katana";
     const delay = Number(mbDelay?.value || 45);
-    const equipCrystal = Boolean(mbHat?.checked);
     if (mbDelayVal) mbDelayVal.textContent = String(delay);
 
-    const hatLine = equipCrystal ? `\nconst crystal = api.data.getHatByName("Crystal Gear")!;` : "";
-    const hatStep = equipCrystal ? `.equipHat(crystal.id)` : "";
+    const lines = [];
+    if (mbHud?.checked) {
+      lines.push(`  api.presets.legitHud({ widgets: ["fps", "ping", "cps", "keystrokes", "stats"], toastMessage: "${name} loaded!" });`);
+    }
+    lines.push(
+      `  api.presets.quickPlace({ key: "${combo}", itemName: "${item}", switchBackTo: "${weapon}", delayMs: ${delay} });`,
+    );
+    if (mbHats?.checked) {
+      lines.push(`  api.presets.hatSwapper({ binds: { KeyB: "Berserker", KeyC: "Crystal Gear" }, toast: true });`);
+    }
+    if (mbHeal?.checked) {
+      lines.push(`  api.presets.autoHeal({ threshold: 70, itemName: "Cookie", soundAlert: true });`);
+    }
+    if (mbTheme?.checked) {
+      lines.push(`  api.theme.setTransparentUi(true);`);
+      lines.push(`  api.theme.setCustomCrosshair("tactical", "#52c47d", 12);`);
+    }
 
-    mbOutput.textContent = `import { createSploopAPI } from "sploop.io-api";
+    const body = lines.join("\n");
+    const filename = format === "userscript" ? `${slug}.user.js` : `${slug}.ts`;
+    if (mbFilename) mbFilename.textContent = filename;
 
-const api = createSploopAPI().start();
-const item = api.data.getItemByName("${item}")!;
-const weapon = api.data.getItemByName("${weapon}")!;${hatLine}
+    if (format === "userscript") {
+      return {
+        filename,
+        code: `// ==UserScript==
+// @name         ${name}
+// @namespace    https://sploop.io/
+// @version      1.0.0
+// @description  Generated with sploop.io-api v2.0.0
+// @match        *://sploop.io/*
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api/dist/sploop-api.global.js
+// @grant        none
+// ==/UserScript==
 
-api.macros.define(
-  "${name}",
-  (b) => b.place(item.id).delay(${delay}).selectItem(weapon.id)${hatStep},
-  { cooldownMs: 120, concurrency: "ignore" }
-);
+(function () {
+  "use strict";
+  const api = window.SploopAPI.createSploopAPI({
+    namespace: "${slug}",
+    hudTheme: "glass",
+    menuToggleKey: "ShiftRight",
+  }).start();
 
-api.keybinds.register({
-  id: "${name}-bind",
-  combo: "${combo}",
-  mode: "press",
-  onTrigger: () => void api.macros.run("${name}"),
-});`;
+${body}
+})();`,
+      };
+    }
+
+    return {
+      filename,
+      code: `import { createSploopAPI } from "sploop.io-api";
+
+const api = createSploopAPI({
+  namespace: "${slug}",
+  hudTheme: "glass",
+  menuToggleKey: "ShiftRight",
+}).start();
+
+${body.replace(/^  /gm, "")}`,
+    };
   }
 
-  [mbName, mbCombo, mbItem, mbWeapon, mbDelay, mbHat].forEach((el) => {
-    el?.addEventListener("input", renderMacroSnippet);
-    el?.addEventListener("change", renderMacroSnippet);
+  function renderGenerator() {
+    if (!mbOutput) return;
+    mbOutput.textContent = buildGeneratedCode().code;
+  }
+
+  [mbFormat, mbName, mbCombo, mbItem, mbWeapon, mbDelay, mbHud, mbHats, mbHeal, mbTheme].forEach((el) => {
+    el?.addEventListener("input", renderGenerator);
+    el?.addEventListener("change", renderGenerator);
   });
-  renderMacroSnippet();
+
+  if (mbDownload) {
+    mbDownload.addEventListener("click", () => {
+      const { filename, code } = buildGeneratedCode();
+      const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  renderGenerator();
 })();

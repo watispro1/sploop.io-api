@@ -3,5 +3,20 @@ export type { DecodedPacket, PacketFormat, CustomEncoder, CustomDecoder } from "
 export { SocketHook } from "./socket-hook.js";
 export type { PacketInterceptor, WebSocketLike, SocketHookOptions } from "./socket-hook.js";
 export { WorldState } from "./world-state.js";
-export type { EntityType, Resources, Entity, PlayerState, LeaderboardEntry, ChatMessage } from "./world-state.js";
+export type {
+  EntityType,
+  Resources,
+  Entity,
+  PlayerState,
+  LeaderboardEntry,
+  ChatMessage,
+  WorldStateOptions,
+} from "./world-state.js";
 export { GameActions } from "./actions.js";
+export { PacketDebugger } from "./debugger.js";
+export type {
+  RecordedPacket,
+  PacketFilter,
+  PacketDebuggerStats,
+  PacketDebuggerOptions,
+} from "./debugger.js";

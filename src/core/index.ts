@@ -6,3 +6,7 @@ export { LoopManager } from "./loop.js";
 export type { LoopCallback } from "./loop.js";
 export { ModManager } from "./mods.js";
 export type { ModDefinition, ModContext, ModSettingsAccessor, ModManagerOptions } from "./mods.js";
+export { StatsTracker } from "./stats.js";
+export type { StatsSnapshot, StatsTrackerOptions } from "./stats.js";
+export { ModBuilder } from "./mod-builder.js";
+export type { ModBuilderHost } from "./mod-builder.js";
