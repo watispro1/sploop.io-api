@@ -14,7 +14,7 @@ export default defineConfig([
     format: ["esm", "cjs"],
     dts: true,
     sourcemap: true,
-    clean: true,
+    clean: false,
     target: "es2020",
     outExtension({ format }) {
       return { js: format === "esm" ? ".mjs" : ".cjs" };

@@ -87,7 +87,7 @@ export class PacketCodec {
     return out;
   }
 
-  private decodeBinaryDefault(type: PacketType, bytes: Uint8Array): unknown {
+  private decodeBinaryDefault(type: PacketType | "UNKNOWN", bytes: Uint8Array): unknown {
     if (type === "ANGLE" && bytes.byteLength >= 5) {
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       return { angle: view.getFloat32(1, true) };
