@@ -6,3 +6,7 @@ export { HudManager } from "./hud.js";
 export type { HudTheme, HudWidgetId, HudMetrics, HudManagerOptions } from "./hud.js";
 export { MenuBuilder } from "./menu.js";
 export type { MenuControl, MenuSection, MenuBuilderOptions } from "./menu.js";
+export { SoundManager } from "./sound.js";
+export type { SoundPreset, SoundManagerOptions } from "./sound.js";
+export { ThemeManager } from "./theme.js";
+export type { CrosshairStyle, CrosshairConfig, ThemeManagerOptions } from "./theme.js";
