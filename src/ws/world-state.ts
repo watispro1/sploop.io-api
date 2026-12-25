@@ -1,4 +1,11 @@
 import type { EventBus } from "../core/events.js";
+import {
+  getBiomeAt,
+  ItemSlot,
+  PRIMARY_WEAPON_IDS,
+  RawEntityType,
+  SECONDARY_WEAPON_IDS,
+} from "../data/catalog.js";
 import type { DecodedPacket } from "./codec.js";
 
 export type EntityType = "player" | "building" | "mob" | "projectile" | "resource" | "unknown";
@@ -10,8 +17,15 @@ export interface Resources {
   gold: number;
 }
 
+export interface ItemBarState {
+  primary: number;
+  secondary: number;
+}
+
 export interface Entity {
   id: number;
+  sid?: number;
+  rawType?: number;
   type: EntityType;
   name?: string;
   x: number;
@@ -30,6 +44,7 @@ export interface Entity {
 
 export interface PlayerState {
   id: number | null;
+  sid: number;
   name: string;
   x: number;
   y: number;
@@ -44,6 +59,7 @@ export interface PlayerState {
   activeHatId: number;
   clanId: string | null;
   kills: number;
+  age: number;
 }
 
 export interface LeaderboardEntry {
@@ -63,6 +79,7 @@ export interface ChatMessage {
 function createInitialPlayer(): PlayerState {
   return {
     id: null,
+    sid: 0,
     name: "",
     x: 0,
     y: 0,
@@ -77,6 +94,7 @@ function createInitialPlayer(): PlayerState {
     activeHatId: 0,
     clanId: null,
     kills: 0,
+    age: 0,
   };
 }
 
@@ -90,12 +108,17 @@ export class WorldState {
   private readonly entities = new Map<number, Entity>();
   private readonly maxChatHistory: number;
   private readonly getLastPingSentAt?: () => number;
+  private readonly clanMembers = new Set<number>();
+  private readonly ownedHats = new Set<number>();
+  private itemBar: ItemBarState = { primary: 0, secondary: -1 };
+  private mainWeapon: number = ItemSlot.PRIMARY;
   private localPlayer: PlayerState = createInitialPlayer();
   private leaderboard: LeaderboardEntry[] = [];
   private chatHistory: ChatMessage[] = [];
   private ping = 0;
   private connected = false;
   private serverUrl: string | null = null;
+  private lastUpdateAt = 0;
   private unsubs: Array<() => void> = [];
 
   constructor(events: EventBus<Record<string, unknown>>, optionsOrMaxChat: number | WorldStateOptions = 100) {
@@ -117,6 +140,20 @@ export class WorldState {
           this.applyPacket(pkt as DecodedPacket);
         }
       }),
+      this.events.on("packet:out", (pkt) => {
+        if (!pkt || typeof pkt !== "object" || !("type" in pkt)) return;
+        const p = pkt as DecodedPacket;
+        const payload = p.payload as Record<string, unknown> | undefined;
+        if ((p.type === "UPGRADE" || p.type === "SELECT_BY_ID") && typeof payload?.itemId === "number") {
+          this.recordOwnedWeapon(payload.itemId);
+          if (PRIMARY_WEAPON_IDS.has(payload.itemId)) this.mainWeapon = ItemSlot.PRIMARY;
+          else if (SECONDARY_WEAPON_IDS.has(payload.itemId)) this.mainWeapon = ItemSlot.SECONDARY;
+        } else if (p.type === "SELECT_ITEM" && typeof payload?.itemId === "number") {
+          if (payload.itemId === ItemSlot.PRIMARY || payload.itemId === ItemSlot.SECONDARY) {
+            this.mainWeapon = payload.itemId;
+          }
+        }
+      }),
       this.events.on("socket:open", (info) => {
         this.connected = true;
         this.serverUrl = (info as { url?: string })?.url ?? null;
@@ -134,6 +171,9 @@ export class WorldState {
 
   reset(): void {
     this.entities.clear();
+    this.clanMembers.clear();
+    this.itemBar = { primary: 0, secondary: -1 };
+    this.mainWeapon = ItemSlot.PRIMARY;
     this.localPlayer = createInitialPlayer();
     this.leaderboard = [];
     this.chatHistory = [];
@@ -156,6 +196,67 @@ export class WorldState {
     this.ping = Math.max(0, Math.round(ms));
   }
 
+  getBiome(): "snow" | "plains" | "river" | "desert" {
+    return getBiomeAt(this.localPlayer.y);
+  }
+
+  getItemBar(): ItemBarState {
+    return { ...this.itemBar };
+  }
+
+  getMainWeapon(): number {
+    return this.mainWeapon;
+  }
+
+  setMainWeapon(slot: number): void {
+    this.mainWeapon = slot;
+  }
+
+  recordOwnedWeapon(itemId: number): void {
+    if (typeof itemId !== "number" || itemId < 0) return;
+    if (PRIMARY_WEAPON_IDS.has(itemId)) {
+      this.itemBar.primary = itemId;
+    } else if (SECONDARY_WEAPON_IDS.has(itemId)) {
+      this.itemBar.secondary = itemId;
+    }
+  }
+
+  isOwnedHat(hatId: number): boolean {
+    return hatId === 0 || this.ownedHats.has(hatId);
+  }
+
+  markHatOwned(hatId: number): void {
+    if (hatId > 0) this.ownedHats.add(hatId);
+  }
+
+  getClanMembers(): number[] {
+    return Array.from(this.clanMembers);
+  }
+
+  /**
+   * Returns true if `entity` is the local player, a building owned by the local
+   * player (`sid` match), shares the local player's clan ID, or is in `clanMembers`.
+   */
+  isAlly(entity: Entity | null | undefined): boolean {
+    if (!entity) return false;
+    if (this.localPlayer.id !== null && entity.id === this.localPlayer.id) return true;
+    if (
+      entity.type !== "player" &&
+      this.localPlayer.sid !== 0 &&
+      entity.sid !== undefined &&
+      entity.sid === this.localPlayer.sid
+    ) {
+      return true;
+    }
+    if (this.localPlayer.clanId && entity.clanId && entity.clanId === this.localPlayer.clanId) {
+      return true;
+    }
+    if (this.clanMembers.has(entity.id) || (entity.sid !== undefined && this.clanMembers.has(entity.sid))) {
+      return true;
+    }
+    return false;
+  }
+
   getLocalPlayer(): PlayerState {
     return {
       ...this.localPlayer,
@@ -173,7 +274,7 @@ export class WorldState {
     };
   }
 
-  upsertEntity(entity: Entity): void {
+  upsertEntity(entity: Entity, dtTicks?: number): void {
     const isNew = !this.entities.has(entity.id);
     const prev = this.entities.get(entity.id);
     const cleaned: Partial<Entity> = {};
@@ -182,15 +283,27 @@ export class WorldState {
         (cleaned as Record<string, unknown>)[k] = v;
       }
     }
+
+    // Compute smoothed velocity if not explicitly provided and entity moved
+    let vx = cleaned.vx ?? prev?.vx;
+    let vy = cleaned.vy ?? prev?.vy;
+    if (cleaned.vx === undefined && cleaned.vy === undefined && prev && dtTicks && dtTicks > 0) {
+      const rawVx = (entity.x - prev.x) / dtTicks;
+      const rawVy = (entity.y - prev.y) / dtTicks;
+      vx = prev.vx !== undefined ? prev.vx * 0.6 + rawVx * 0.4 : rawVx;
+      vy = prev.vy !== undefined ? prev.vy * 0.6 + rawVy * 0.4 : rawVy;
+    }
+
     const merged: Entity = prev
-      ? { ...prev, ...cleaned, id: entity.id, x: entity.x, y: entity.y }
-      : ({ ...cleaned, id: entity.id, type: entity.type ?? "unknown", x: entity.x, y: entity.y } as Entity);
+      ? { ...prev, ...cleaned, id: entity.id, x: entity.x, y: entity.y, vx, vy }
+      : ({ ...cleaned, id: entity.id, type: entity.type ?? "unknown", x: entity.x, y: entity.y, vx, vy } as Entity);
     this.entities.set(entity.id, merged);
 
     if (this.localPlayer.id !== null && entity.id === this.localPlayer.id) {
       const prevHp = this.localPlayer.health;
       this.localPlayer.x = merged.x;
       this.localPlayer.y = merged.y;
+      if (merged.sid !== undefined) this.localPlayer.sid = merged.sid;
       if (merged.vx !== undefined) this.localPlayer.vx = merged.vx;
       if (merged.vy !== undefined) this.localPlayer.vy = merged.vy;
       if (merged.angle !== undefined) this.localPlayer.angle = merged.angle;
@@ -206,8 +319,14 @@ export class WorldState {
       }
       if (merged.maxHealth !== undefined) this.localPlayer.maxHealth = merged.maxHealth;
       if (merged.clanId !== undefined) this.localPlayer.clanId = merged.clanId;
-      if (merged.itemId !== undefined) this.localPlayer.activeItemId = merged.itemId;
-      if (merged.hatId !== undefined) this.localPlayer.activeHatId = merged.hatId;
+      if (merged.itemId !== undefined) {
+        this.localPlayer.activeItemId = merged.itemId;
+        this.recordOwnedWeapon(merged.itemId);
+      }
+      if (merged.hatId !== undefined) {
+        this.localPlayer.activeHatId = merged.hatId;
+        if (merged.hatId > 0) this.ownedHats.add(merged.hatId);
+      }
     }
 
     if (isNew) {
@@ -235,11 +354,7 @@ export class WorldState {
   }
 
   getEnemies(): Entity[] {
-    return this.getPlayers().filter((e) => {
-      if (this.localPlayer.id !== null && e.id === this.localPlayer.id) return false;
-      if (this.localPlayer.clanId && e.clanId && e.clanId === this.localPlayer.clanId) return false;
-      return true;
-    });
+    return this.getPlayers().filter((e) => !this.isAlly(e));
   }
 
   getBuildings(): Entity[] {
@@ -247,9 +362,8 @@ export class WorldState {
   }
 
   getTeammates(): Entity[] {
-    if (!this.localPlayer.clanId) return [];
     return this.getPlayers().filter(
-      (e) => e.id !== this.localPlayer.id && e.clanId === this.localPlayer.clanId,
+      (e) => e.id !== this.localPlayer.id && this.isAlly(e),
     );
   }
 
@@ -297,10 +411,15 @@ export class WorldState {
     const payload = packet.payload;
     switch (packet.type) {
       case "SPAWN_ACK": {
+        this.itemBar = { primary: 0, secondary: -1 };
+        this.mainWeapon = ItemSlot.PRIMARY;
         if (Array.isArray(payload)) {
           const id = Number(payload[0]);
           if (!Number.isNaN(id)) this.localPlayer.id = id;
           if (typeof payload[1] === "string") this.localPlayer.name = payload[1];
+          if (Array.isArray(payload[3])) {
+            for (const itemId of payload[3] as number[]) this.recordOwnedWeapon(Number(itemId));
+          }
           this.localPlayer.health = 100;
           this.localPlayer.maxHealth = 100;
           this.localPlayer.alive = true;
@@ -321,11 +440,18 @@ export class WorldState {
       case "DEATH": {
         this.localPlayer.alive = false;
         this.localPlayer.health = 0;
+        this.localPlayer.age = 0;
+        this.itemBar = { primary: 0, secondary: -1 };
+        this.mainWeapon = ItemSlot.PRIMARY;
         this.events.emit("player:death", this.getLocalPlayer());
         break;
       }
       case "UPDATE_ENTITIES": {
         if (!Array.isArray(payload)) return;
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const dtTicks = this.lastUpdateAt > 0 ? Math.max(0.5, (now - this.lastUpdateAt) / 100) : 1;
+        this.lastUpdateAt = now;
+
         for (const raw of payload) {
           if (!raw || typeof raw !== "object") continue;
           const e = raw as Record<string, unknown>;
@@ -336,23 +462,39 @@ export class WorldState {
           }
           if (typeof e.x !== "number" || typeof e.y !== "number") continue;
           const existing = this.entities.get(e.id);
-          this.upsertEntity({
-            id: e.id,
-            type: (typeof e.type === "string" ? e.type : existing?.type ?? "unknown") as EntityType,
-            name: typeof e.name === "string" ? e.name : undefined,
-            x: e.x,
-            y: e.y,
-            vx: typeof e.vx === "number" ? e.vx : undefined,
-            vy: typeof e.vy === "number" ? e.vy : undefined,
-            angle: typeof e.angle === "number" ? e.angle : undefined,
-            radius: typeof e.radius === "number" ? e.radius : undefined,
-            health: typeof e.health === "number" ? e.health : undefined,
-            maxHealth: typeof e.maxHealth === "number" ? e.maxHealth : undefined,
-            clanId: typeof e.clanId === "string" || e.clanId === null ? e.clanId : undefined,
-            itemId: typeof e.itemId === "number" ? e.itemId : undefined,
-            hatId: typeof e.hatId === "number" ? e.hatId : undefined,
-            ownerId: typeof e.ownerId === "number" ? e.ownerId : undefined,
-          });
+          const rawType = typeof e.rawType === "number" ? e.rawType : existing?.rawType;
+          const resolvedType = (
+            typeof e.type === "string"
+              ? e.type
+              : rawType === RawEntityType.PLAYER
+                ? "player"
+                : rawType === RawEntityType.FIREBALL
+                  ? "projectile"
+                  : existing?.type ?? "unknown"
+          ) as EntityType;
+
+          this.upsertEntity(
+            {
+              id: e.id,
+              sid: typeof e.sid === "number" ? e.sid : undefined,
+              rawType,
+              type: resolvedType,
+              name: typeof e.name === "string" ? e.name : undefined,
+              x: e.x,
+              y: e.y,
+              vx: typeof e.vx === "number" ? e.vx : undefined,
+              vy: typeof e.vy === "number" ? e.vy : undefined,
+              angle: typeof e.angle === "number" ? e.angle : undefined,
+              radius: typeof e.radius === "number" ? e.radius : undefined,
+              health: typeof e.health === "number" ? e.health : undefined,
+              maxHealth: typeof e.maxHealth === "number" ? e.maxHealth : undefined,
+              clanId: typeof e.clanId === "string" || e.clanId === null ? e.clanId : undefined,
+              itemId: typeof e.itemId === "number" ? e.itemId : undefined,
+              hatId: typeof e.hatId === "number" ? e.hatId : undefined,
+              ownerId: typeof e.ownerId === "number" ? e.ownerId : undefined,
+            },
+            dtTicks,
+          );
         }
         break;
       }
@@ -386,6 +528,12 @@ export class WorldState {
         }
         if (targetId !== null && this.entities.has(targetId)) {
           this.entities.get(targetId)!.health = nextHp;
+        }
+        break;
+      }
+      case "PLAYER_STATS": {
+        if (payload && typeof payload === "object" && typeof (payload as { age?: unknown }).age === "number") {
+          this.localPlayer.age = (payload as { age: number }).age;
         }
         break;
       }
@@ -460,10 +608,17 @@ export class WorldState {
         if (typeof c.clanId === "string" || c.clanId === null) {
           this.localPlayer.clanId = c.clanId;
         }
+        if (Array.isArray(c.members)) {
+          this.clanMembers.clear();
+          for (const id of c.members) {
+            if (typeof id === "number") this.clanMembers.add(id);
+          }
+        }
         break;
       }
       case "CLAN_DELETE": {
         this.localPlayer.clanId = null;
+        this.clanMembers.clear();
         break;
       }
       case "KILL_UPDATE": {

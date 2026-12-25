@@ -23,13 +23,33 @@ import { TargetSelector } from "./bot/target-selector.js";
 import { CommandRouter } from "./bot/commands.js";
 import { Presets } from "./presets/index.js";
 
+export interface SelfTestReport {
+  version: string;
+  started: boolean;
+  socketHooked: boolean;
+  socketConnected: boolean;
+  serverUrl: string | null;
+  pps: number;
+  entitiesTracked: number;
+  biome: string;
+  ping: number;
+  fps: number;
+  modsCount: number;
+  keybindsCount: number;
+  macrosCount: number;
+}
+
 export interface SploopAPIOptions {
   /** Storage namespace prefix (default: "sploop-api"). */
   namespace?: string;
   /** Runtime packet opcode overrides if Sploop.io updates. */
   packetOverrides?: Partial<Record<PacketType, number>>;
-  /** Default outgoing packet wire format ("json" | "binary"). */
+  /** Default outgoing packet wire format ("binary" | "json", default: "binary"). */
   packetFormat?: PacketFormat;
+  /** Max outgoing SDK packets/sec before throttling (default: 60; 0 disables). */
+  maxPps?: number;
+  /** Custom WebSocket URL filter (default: `isSploopGameSocketUrl`). */
+  socketUrlFilter?: (url: string) => boolean;
   /** Chat command prefix (default: "!"). */
   commandPrefix?: string;
   /** Initial HUD theme ("glass" | "dark" | "light"). */
@@ -38,6 +58,8 @@ export interface SploopAPIOptions {
   menuToggleKey?: string;
   /** Auto-mount canvas overlay, HUD, and settings menu on start() (default: true). */
   autoMountUi?: boolean;
+  /** Isolate HUD and Settings Menu inside Shadow DOM (default: true). */
+  useShadowDom?: boolean;
   /** Optional custom DOM selectors for game canvas and chat input. */
   selectors?: {
     canvas?: string;
@@ -60,6 +82,8 @@ export interface SploopAPIOptions {
  * ```
  */
 export class SploopAPI {
+  static readonly VERSION = "3.0.0";
+  readonly version = SploopAPI.VERSION;
   readonly events: EventBus<Record<string, unknown>>;
   readonly storage: StorageManager;
   readonly loop: LoopManager;
@@ -107,11 +131,13 @@ export class SploopAPI {
       codec: this.codec,
       packets: this.packets,
       defaultFormat: options.packetFormat ?? "binary",
+      maxPps: options.maxPps ?? 60,
+      urlFilter: options.socketUrlFilter,
     });
     this.world = new WorldState(this.events, {
       getLastPingSentAt: () => this.socket.getLastPingSentAt(),
     });
-    this.actions = new GameActions(this.socket, this.packets);
+    this.actions = new GameActions(this.socket, this.packets, this.world);
     this.debugger = new PacketDebugger({ events: this.events });
 
     this.input = new InputManager({ chatSelectors: options.selectors?.chat });
@@ -123,8 +149,15 @@ export class SploopAPI {
     this.macros = new MacroEngine({ events: this.events, actions: this.actions });
 
     this.canvas = new CanvasHook({ selector: options.selectors?.canvas });
-    this.hud = new HudManager({ storage: this.storage, theme: options.hudTheme });
-    this.menu = new MenuBuilder({ storage: this.storage });
+    this.hud = new HudManager({
+      storage: this.storage,
+      theme: options.hudTheme,
+      useShadowDom: options.useShadowDom ?? true,
+    });
+    this.menu = new MenuBuilder({
+      storage: this.storage,
+      useShadowDom: options.useShadowDom ?? true,
+    });
     this.sound = new SoundManager({ storage: this.storage });
     this.theme = new ThemeManager({ storage: this.storage });
 
@@ -133,12 +166,32 @@ export class SploopAPI {
       prefix: options.commandPrefix ?? "!",
       getLocalPlayerId: () => this.world.getLocalPlayer().id,
       isClanMate: (senderId) => {
-        const me = this.world.getLocalPlayer();
-        const other = this.world.getEntity(senderId);
-        return Boolean(me.clanId && other?.clanId && me.clanId === other.clanId);
+        const entity = this.world.getEntity(senderId);
+        return this.world.isAlly(entity);
       },
     });
     this.presets = new Presets(this);
+  }
+
+  /**
+   * Runs a quick live health/diagnostic check on the SDK instance (useful from DevTools console).
+   */
+  selfTest(): SelfTestReport {
+    return {
+      version: this.version,
+      started: this.started,
+      socketHooked: this.socket.isHooked(),
+      socketConnected: this.socket.isConnected(),
+      serverUrl: this.socket.getServerUrl(),
+      pps: this.socket.getPps(),
+      entitiesTracked: this.world.getEntities().length,
+      biome: this.world.getBiome(),
+      ping: this.world.getPing(),
+      fps: this.loop.getFps(),
+      modsCount: this.mods.listMods().length,
+      keybindsCount: this.keybinds.listBinds().length,
+      macrosCount: this.macros.listMacros().length,
+    };
   }
 
   /**

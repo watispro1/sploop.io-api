@@ -1,21 +1,22 @@
-# sploop.io-api (v2.1.0) — Concise AI Reference
+# sploop.io-api (v3.0.0) — Concise AI Reference
 
-> Zero-dependency TypeScript/JavaScript SDK for building Sploop.io mods, legit HUDs, keybind macros, canvas overlays, and bot assistants.
+> Official-grade, zero-dependency TypeScript/JavaScript SDK for building Sploop.io mods, legit HUDs, keybind macros, canvas overlays, and bot assistants.
 > Docs: https://watispro1.github.io/sploop.io-api/
 > npm: https://www.npmjs.com/package/sploop.io-api
-> Tampermonkey CDN: https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js
+> Tampermonkey CDN: https://cdn.jsdelivr.net/npm/sploop.io-api@3.0.0/dist/sploop-api.global.js
 
 ## Rules for AI Code Generation
 1. ALWAYS create an instance with `createSploopAPI(options).start()` (in Tampermonkey: `window.SploopAPI.createSploopAPI(options).start()`). Loading the script has zero side effects until `.start()` is called.
 2. Prefer `api.presets.*` or `api.createMod(id, name, version)` for concise, bug-free mods instead of manually wiring low-level listeners.
-3. Look up items/hats by name with `api.data.getItemByName("Spike")!` / `api.data.getHatByName("Berserker")!` instead of hardcoding magic IDs.
+3. Look up items/hats by name with `api.data.getItemByName("Spike")!` / `api.data.getHatByName("Berserker")!`, or use the real wire constants `Hats.*` and `ItemSlot.*` exported from `sploop.io-api`.
 4. Keybinds use `KeyboardEvent.code` strings (`"KeyV"`, `"Shift+KeyR"`, `"ShiftRight"`, `"Mouse2"`). They automatically ignore input while typing in chat.
-5. Never invent methods not listed below. For full signatures, read `llms-full.txt`.
+5. HUD and Menu mount inside Shadow DOM by default (`useShadowDom: true`). Use `api.hud.getRoot()` / `api.menu.getRoot()` if you need to query their DOM.
+6. Never invent methods not listed below. For full signatures, read `llms-full.txt`.
 
 ## Entry Points
-- npm: `import { createSploopAPI, Vec2, GameMath, StateMachine } from "sploop.io-api";`
+- npm: `import { createSploopAPI, Hats, ItemSlot, UPGRADE_PATHS, getBiomeAt, Vec2, GameMath, StateMachine } from "sploop.io-api";`
 - Subpaths: `sploop.io-api/{core,data,ws,macros,ui,bot,presets}`
-- Tampermonkey: `const { createSploopAPI, Vec2, GameMath, StateMachine } = window.SploopAPI;`
+- Tampermonkey: `const { createSploopAPI, Hats, ItemSlot, Vec2, GameMath, StateMachine } = window.SploopAPI;`
 
 ## High-Level Presets (`api.presets`)
 - `api.presets.legitHud({ theme?: "glass"|"dark"|"light", widgets?: ("fps"|"ping"|"cps"|"keystrokes"|"resources"|"stats"|"coords")[], toastMessage?: string })`
@@ -33,7 +34,7 @@ api.createMod("my-mod", "My Mod", "1.0.0")
   .description("What it does")
   .withSetting("speed", 45, { type: "slider", key: "speed", label: "Delay", min: 20, max: 120, defaultValue: 45 })
   .withHud("fps", "ping", "stats")
-  .withMacro("spike", (b) => b.place(14).delay(45).selectItem(3), { cooldownMs: 120 })
+  .withMacro("spike", (b) => b.place(18).delay(45).selectItem(17), { cooldownMs: 120 })
   .withKeybind("spike-key", "KeyV", () => void api.macros.run("spike"))
   .withCommand({ name: "hi", permission: "self", handler: () => api.actions.sendChat("Hello!") })
   .onTick((dt, ctx) => { /* runs every frame */ })
@@ -42,21 +43,22 @@ api.createMod("my-mod", "My Mod", "1.0.0")
 ```
 
 ## Subsystems on `api`
-- `api.events`: `on`, `once`, `off`, `emit` (`ready`, `tick`, `render`, `packet:in`, `packet:out`, `player:spawn`, `player:death`, `player:damage`, `player:resources`, `chat:message`, `leaderboard:update`, `stats:update`)
+- `api.selfTest()`: returns `SelfTestReport` (`version`, `started`, `socketHooked`, `socketConnected`, `serverUrl`, `pps`, `entitiesTracked`, `biome`, `ping`, `fps`, `modsCount`, `keybindsCount`, `macrosCount`)
+- `api.events`: `on`, `once`, `off`, `emit` (`ready`, `tick`, `render`, `packet:in`, `packet:out`, `socket:rate-limited`, `player:spawn`, `player:death`, `player:damage`, `player:resources`, `chat:message`, `leaderboard:update`, `stats:update`)
 - `api.storage`: `get(key, fallback)`, `set(key, val)`, `remove`, `reset`, `exportJSON`, `importJSON`
 - `api.stats`: `recordKill()`, `recordDeath()`, `recordDamageDealt(n)`, `getSnapshot()`, `resetSession()`
-- `api.data`: `getItemByName(name)`, `getItemById(id)`, `getHatByName(name)`, `getHatById(id)`, `registerItem(def)`, `registerHat(def)`
+- `api.data`: `getItemByName(name)`, `getItemById(id)`, `getHatByName(name)`, `getHatById(id)`, `registerItem(def)`, `registerHat(def)` — plus `ItemSlot`, `Hats`, `HAT_COOLDOWN_MS`, `RawEntityType`, `UPGRADE_PATHS`, `getBiomeAt(y)`
 - `api.packets`: `override({ ATTACK: 19 })`, `getOpcode(type)`, `reset()`
-- `api.codec`: `encode(type, payload, format?)`, `decode(raw, dir)`, `registerEncoder(type, fn)`, `registerDecoder(type, fn)`
-- `api.socket`: `addIncomingInterceptor(fn)`, `addOutgoingInterceptor(fn)`, `sendPacket(type, payload)`
+- `api.codec`: `encode(type, payload, format?)`, `decode(raw, dir)`, `registerEncoder(type, fn)`, `registerDecoder(type, fn)` (binary default)
+- `api.socket`: `addIncomingInterceptor(fn)`, `addOutgoingInterceptor(fn)`, `sendPacket(type, payload)`, `getPps()`, `setMaxPps(n)`, `isRateLimited()`
 - `api.debugger`: `start()`, `stop()`, `enableConsoleLog(filter?)`, `getHistory(filter?)`, `getStats()`, `exportJSON()`
-- `api.world`: `getLocalPlayer()`, `getEntities()`, `getPlayers()`, `getEnemies()`, `getTeammates()`, `getMobs()`, `getBuildings()`, `getNearestEntity(filter?)`, `getDistanceTo(e)`, `getAngleTo(e)`, `getLeaderboard()`, `getPing()`
-- `api.actions`: `spawn(name, skin?)`, `move(angle)`, `stopMove()`, `aim(angle)`, `attack(angle?)`, `stopAttack()`, `selectItem(id)`, `placeItem(id, angle?)`, `equipHat(id)`, `buyHat(id)`, `upgrade(id)`, `sendChat(msg)`, `createClan(name)`, `joinClan(id)`, `leaveClan()`
+- `api.world`: `getLocalPlayer()`, `getEntities()`, `getPlayers()`, `getEnemies()`, `getTeammates()`, `getMobs()`, `getBuildings()`, `isAlly(entity)`, `getBiome()`, `getNearestEntity(filter?)`, `getDistanceTo(e)`, `getAngleTo(e)`, `getLeaderboard()`, `getPing()`
+- `api.actions`: `spawn(name, skin?)`, `move(angle)`, `moveAngle(angle)`, `stopMove()`, `aim(angle)`, `attack(angle?)`, `hit(angle?)`, `stopAttack()`, `autoAttack()`, `selectItem(id)`, `selectById(id)`, `selectSlot(slot)`, `restoreWeapon()`, `placeItem(id, angle?)`, `placeSlot(slot, angle?, opts?)`, `equipHat(id, { force?, respectCooldown?, buyIfUnowned? })`, `hatReady()`, `hatCooldownProgress()`, `buyHat(id)`, `upgrade(id)`, `sendChat(msg)`, `createClan(name)`, `joinClan(id)`, `acceptClanRequest(id)`, `leaveClan()`
 - `api.input`: `isKeyDown(code)`, `isMouseDown(btn)`, `getMousePos()`, `getCps(btn?)`, `isTypingInInput()`
 - `api.keybinds`: `register(cfg)`, `rebind(id, combo)`, `setEnabled(id, on)`, `unregister(id)`
 - `api.macros`: `define(name, b => ..., opts?)`, `run(name, data?)`, `cancel(name)`, `cancelAll()`
-- `api.hud`: `enableWidget(id)`, `disableWidget(id)`, `setTheme("glass"|"dark"|"light")`, `toast(msg)`
-- `api.menu`: `addSection({ id, title, controls })`, `open()`, `close()`, `toggle()`
+- `api.hud`: `enableWidget(id)`, `disableWidget(id)`, `setTheme("glass"|"dark"|"light")`, `toast(msg)`, `getRoot()`
+- `api.menu`: `addSection({ id, title, controls })`, `open()`, `close()`, `toggle()`, `getRoot()`
 - `api.sound`: `play("kill"|"hit"|"lowHealth"|"toggle"|"success"|"error")`, `playBeep(freq, ms)`, `playUrl(url)`, `setVolume(0..1)`, `setMuted(bool)`
 - `api.theme`: `setTransparentUi(bool)`, `setHideClutter(bool)`, `setCustomCrosshair(style, color, size)`, `setGameZoom(scale)`, `setCustomCss(css)`
 - `api.targets`: `select({ types?, excludeClan?, maxRange?, sortBy?: "nearest"|"lowestHealth"|"highestHealth" })`

@@ -6,12 +6,13 @@ export type {
   CustomEncoder,
   CustomDecoder,
 } from "./codec.js";
-export { SocketHook } from "./socket-hook.js";
+export { SocketHook, isSploopGameSocketUrl } from "./socket-hook.js";
 export type { PacketInterceptor, WebSocketLike, SocketHookOptions } from "./socket-hook.js";
 export { WorldState } from "./world-state.js";
 export type {
   EntityType,
   Resources,
+  ItemBarState,
   Entity,
   PlayerState,
   LeaderboardEntry,
@@ -19,6 +20,7 @@ export type {
   WorldStateOptions,
 } from "./world-state.js";
 export { GameActions } from "./actions.js";
+export type { EquipHatOptions } from "./actions.js";
 export { PacketDebugger } from "./debugger.js";
 export type {
   RecordedPacket,

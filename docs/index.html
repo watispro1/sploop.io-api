@@ -10,7 +10,7 @@
         localStorage.getItem("color-scheme") ?? "light dark";
     } catch {}
   </script>
-  <title>sploop.io-api v2 — All-in-One Sploop.io Modding, Macro &amp; AI-Ready SDK</title>
+  <title>sploop.io-api v3 — Official-Grade Sploop.io Modding, Macro &amp; AI-Ready SDK</title>
   <meta name="description" content="Zero-dependency TypeScript SDK for building Sploop.io legit HUDs, keybind macros, presets, WebSocket hooks, sound alerts, visual themes, and bot assistants — built for humans and AI coding assistants.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,17 +50,17 @@
         <div>
           <h1>Build Sploop.io mods, macros &amp; HUDs in minutes.</h1>
           <p class="hero-lead">
-            The zero-dependency TypeScript SDK for Sploop.io — now in <strong>v2.0</strong> with 1-line presets, a fluent Mod Builder, live K/D stats, sound alerts, visual themes, a packet debugger, and built-in <code>llms.txt</code> docs so AI assistants write working mods on the first try.
+            The official-grade, zero-dependency TypeScript SDK for Sploop.io — now in <strong>v3.0</strong> with real wire IDs, prototype-hooked WebSockets + PPS rate limiting, Shadow DOM UI isolation, <code>api.selfTest()</code> diagnostics, 1-line presets, and built-in <code>llms.txt</code> docs.
           </p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#playground">Generate a Mod</a>
             <a class="btn btn-secondary" href="#ai-coding">Code with AI (llms.txt)</a>
-            <a class="btn btn-secondary" href="https://www.npmjs.com/package/sploop.io-api" target="_blank" rel="noreferrer">npm v2.1.0</a>
+            <a class="btn btn-secondary" href="https://www.npmjs.com/package/sploop.io-api" target="_blank" rel="noreferrer">npm v3.0.0</a>
           </div>
           <div class="hero-meta">
             <span><strong>0</strong> runtime deps</span>
             <span><strong>7</strong> modular subsystems</span>
-            <span><strong>40</strong> passing tests</span>
+            <span><strong>49</strong> passing tests</span>
             <span><strong>AI-ready</strong> <code>llms.txt</code></span>
           </div>
         </div>
@@ -73,7 +73,7 @@
           </div>
           <p class="install-label">Tampermonkey / Violentmonkey @require</p>
           <div class="install-row">
-            <code id="cmd-cdn">// @require https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js</code>
+            <code id="cmd-cdn">// @require https://cdn.jsdelivr.net/npm/sploop.io-api@3.0.0/dist/sploop-api.global.js</code>
             <button class="copy-btn" type="button" data-copy="#cmd-cdn">Copy</button>
           </div>
           <p class="install-label">AI Context URL (Cursor / Claude / ChatGPT)</p>
@@ -106,7 +106,7 @@
           <article class="step-card">
             <span class="step-num">3</span>
             <h3>Open Sploop.io &amp; Press RightShift</h3>
-            <p>Your HUD widgets, keybinds, macros, and floating settings menu activate automatically when you call <code>api.start()</code>.</p>
+            <p>Your Shadow DOM HUD widgets, keybinds, macros, and floating settings menu activate automatically when you call <code>api.start()</code>.</p>
           </article>
         </div>
       </div>
@@ -123,7 +123,7 @@
           <div>
             <h3>One-Click AI Modding Prompt</h3>
             <p style="margin: 0.4rem 0 0; color: var(--text-muted); font-size: 0.94rem;">
-              Clicking <strong>Copy AI Prompt</strong> copies a complete system prompt + exact <code>sploop.io-api</code> v2.0 reference directly to your clipboard. Paste it into ChatGPT, Claude, or Gemini and replace the last line with what you want your mod to do.
+              Clicking <strong>Copy AI Prompt</strong> copies a complete system prompt + exact <code>sploop.io-api</code> v3.0 reference directly to your clipboard. Paste it into ChatGPT, Claude, or Gemini and replace the last line with what you want your mod to do.
             </p>
             <div class="ai-actions">
               <button id="btn-copy-ai-prompt" class="btn btn-primary" type="button">Copy AI Prompt</button>
@@ -136,7 +136,7 @@
             <div class="code-card-head">
               <span>Example prompt you can ask AI</span>
             </div>
-            <pre><code>"Using sploop.io-api v2, write a Tampermonkey script that:
+            <pre><code>"Using sploop.io-api v3, write a Tampermonkey script that:
 1. Shows FPS, Ping, CPS, and K/D stats in glass theme
 2. Quick-places a Spike on KeyV and switches to Katana
 3. Swaps to Berserker on KeyB and Crystal Gear on KeyC
@@ -522,7 +522,7 @@ const logJson = api.debugger.exportJSON({ limit: 50 });</code></pre>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>MIT Licensed · <strong>sploop.io-api</strong> v2.0.0</span>
+      <span>MIT Licensed · <strong>sploop.io-api</strong> v3.0.0</span>
       <div class="footer-links">
         <a href="https://www.npmjs.com/package/sploop.io-api" target="_blank" rel="noreferrer">npm Package</a>
         <a href="https://github.com/watispro1/sploop.io-api" target="_blank" rel="noreferrer">GitHub Repo</a>

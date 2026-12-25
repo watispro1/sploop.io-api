@@ -36,4 +36,24 @@ describe("SploopAPI facade", () => {
 
     api.destroy();
   });
+
+  it("exposes SploopAPI.VERSION and returns structured diagnostics from selfTest()", () => {
+    expect(SploopAPI.VERSION).toBe("3.0.0");
+    const api = createSploopAPI({ namespace: "selftest-check", autoMountUi: false, maxPps: 50 });
+    api.start();
+
+    const report = api.selfTest();
+    expect(report.version).toBe("3.0.0");
+    expect(report.started).toBe(true);
+    expect(report.socketConnected).toBe(false);
+    expect(report.serverUrl).toBeNull();
+    expect(report.pps).toBe(0);
+    expect(report.entitiesTracked).toBe(0);
+    expect(report.biome).toBe("snow");
+    expect(report.modsCount).toBe(0);
+    expect(report.keybindsCount).toBeGreaterThanOrEqual(0);
+    expect(report.macrosCount).toBe(0);
+
+    api.destroy();
+  });
 });

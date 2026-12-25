@@ -1,6 +1,6 @@
-# sploop.io-api (v2.1.0) — Complete AI Reference (`llms-full.txt`)
+# sploop.io-api (v3.0.0) — Complete AI Reference (`llms-full.txt`)
 
-This file gives AI coding assistants (ChatGPT, Claude, Cursor, Copilot, Gemini) complete, exact knowledge of `sploop.io-api` v2.1.0 so generated Sploop.io mods compile and work on the first try without hallucinated APIs.
+This file gives AI coding assistants (ChatGPT, Claude, Cursor, Copilot, Gemini) complete, exact knowledge of `sploop.io-api` v3.0.0 so generated Sploop.io mods compile and work on the first try without hallucinated APIs.
 
 ---
 
@@ -12,44 +12,49 @@ This file gives AI coding assistants (ChatGPT, Claude, Cursor, Copilot, Gemini) 
 // @name         My Sploop.io Mod
 // @namespace    https://sploop.io/
 // @version      1.0.0
-// @description  Custom Sploop.io mod built with sploop.io-api
+// @description  Custom Sploop.io mod built with sploop.io-api v3.0.0
 // @match        *://sploop.io/*
-// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@3.0.0/dist/sploop-api.global.js
 // @grant        none
 // ==/UserScript==
 
 (function () {
   "use strict";
-  const { createSploopAPI, Vec2, GameMath, StateMachine } = window.SploopAPI;
+  const { createSploopAPI, Hats, ItemSlot, UPGRADE_PATHS, getBiomeAt, Vec2, GameMath, StateMachine } = window.SploopAPI;
 
   const api = createSploopAPI({
     namespace: "my-sploop-mod",
     hudTheme: "glass",          // "glass" | "dark" | "light"
     menuToggleKey: "ShiftRight", // Press RightShift in-game to open settings
     commandPrefix: "!",
+    maxPps: 60,                 // Built-in outgoing packets/sec rate limiter (0 disables)
+    useShadowDom: true,         // Isolates HUD & Menu inside open ShadowRoot
   }).start();
 
-  // Your mod code here...
+  // Optional: inspect live SDK diagnostics in DevTools
+  // console.log(api.selfTest());
 })();
 ```
 
 ### npm / TypeScript Bundler Template
 ```ts
-import { createSploopAPI, Vec2, GameMath, StateMachine } from "sploop.io-api";
+import { createSploopAPI, Hats, ItemSlot, Vec2, GameMath, StateMachine } from "sploop.io-api";
 
-const api = createSploopAPI({ hudTheme: "glass" }).start();
+const api = createSploopAPI({ hudTheme: "glass", maxPps: 60 }).start();
 ```
 
 ---
 
-## 2. Built-in Game Data Reference Names (`api.data`)
+## 2. Built-in Game Data Reference (`api.data`, `Hats`, `ItemSlot`, `UPGRADE_PATHS`)
 
-Always resolve IDs dynamically via `api.data.getItemByName(name)` and `api.data.getHatByName(name)`.
+Always resolve IDs dynamically via `api.data.getItemByName(name)` / `api.data.getHatByName(name)`, or use the real Sploop.io wire constants `Hats.*` and `ItemSlot.*`.
 
-- **Weapons:** `"Tool Hammer"`, `"Sword"`, `"Spear"`, `"Katana"`, `"Great Axe"`, `"Stick"`, `"Bow"`, `"Crossbow"`, `"Musket"`, `"Shield"`
-- **Food:** `"Apple"`, `"Cookie"`
-- **Buildings:** `"Wood Wall"`, `"Castle Wall"`, `"Spike"`, `"Hard Spike"`, `"Windmill"`, `"Power Mill"`, `"Trap"`, `"Boost Pad"`, `"Turret"`, `"Platform"`, `"Teleporter"`
-- **Hats:** `"None"`, `"Bush Hat"`, `"Berserker"`, `"Jungle Gear"`, `"Crystal Gear"`, `"Spike Gear"`, `"Immunity Gear"`, `"Boost Hat"`, `"Apple Hat"`, `"Demolist"`, `"Shadow Hat"`
+- **Primary Weapons (real wire IDs):** `"Tool Hammer"` (0), `"Stone Sword"` / `"Sword"` (1), `"Stone Spear"` / `"Spear"` (2), `"Stone Axe"` / `"Axe"` (3), `"Stick"` (13), `"Katana"` (17), `"Naginata"` (28), `"Great Axe"` (30), `"Bat"` (31), `"Scythe"` (57)
+- **Secondary Weapons & Utilities:** `"Musket"` (4), `"Shield"` (11), `"Hammer"` (15), `"Bow"` (26), `"Crossbow"` (27), `"Pearl"` (50)
+- **Food:** `"Apple"` (10, `ItemSlot.FOOD`), `"Cookie"` (12, `ItemSlot.FOOD`)
+- **Buildings:** `"Wood Wall"` (5), `"Castle Wall"` (7), `"Spike"` (18), `"Hard Spike"` (20), `"Windmill"` (14), `"Power Mill"` (19), `"Trap"` (9), `"Boost Pad"` (6), `"Platform"` (8), `"Cosy Bed"` (16), `"Turret"` (22), `"Roof"` (48)
+- **Hats (`Hats.*`, 1.5s server cooldown `HAT_COOLDOWN_MS`):** `"None"` (0), `"Bush Hat"` (1), `"Berserker"` (2), `"Jungle Gear"` (3), `"Crystal Gear"` (4), `"Spike Gear"` (5), `"Immunity Gear"` (6), `"Boost Hat"` (7), `"Apple Hat"` (8), `"Scuba Gear"` (9), `"Hood"` / `"Shadow Hat"` (10), `"Demolist"` (11), `"Pumpkin Hat"` (12)
+- **Biomes (`getBiomeAt(y)` / `api.world.getBiome()`):** `"snow"` (`y < 2000`), `"plains"` (`2000..8000`), `"river"` (`8000..9000`), `"desert"` (`y >= 9000`)
 
 ---
 

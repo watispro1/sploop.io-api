@@ -1,5 +1,13 @@
 export {
   GameData,
+  ItemSlot,
+  Hats,
+  HAT_COOLDOWN_MS,
+  RawEntityType,
+  PRIMARY_WEAPON_IDS,
+  SECONDARY_WEAPON_IDS,
+  UPGRADE_PATHS,
+  getBiomeAt,
   DEFAULT_ITEMS,
   DEFAULT_HATS,
   DEFAULT_MOBS,
@@ -8,6 +16,8 @@ export {
 } from "./catalog.js";
 export type {
   ItemCategory,
+  ItemSlotValue,
+  HatId,
   ResourceCost,
   ItemDef,
   HatDef,

@@ -125,7 +125,7 @@
     } catch {
       // Fallback if opened locally via file://
     }
-    return "Use sploop.io-api v2.1.0 (https://watispro1.github.io/sploop.io-api/llms-full.txt). Always initialize with createSploopAPI().start() and prefer api.presets.* or api.createMod(...).";
+    return "Use sploop.io-api v3.0.0 (https://watispro1.github.io/sploop.io-api/llms-full.txt). Always initialize with createSploopAPI().start() and prefer api.presets.* or api.createMod(...).";
   }
 
   if (copyLlmsBtn) {
@@ -138,37 +138,49 @@
   if (copyPromptBtn) {
     copyPromptBtn.addEventListener("click", async () => {
       const llms = await fetchLlmsText();
-      const prompt = `You are building a Sploop.io browser mod using sploop.io-api v2.1.0.
+      const prompt = `You are building a Sploop.io browser mod using sploop.io-api v3.0.0.
 Follow this exact API reference and do not invent methods outside it:
 
 ${llms}
 
-Task: Write a complete Tampermonkey userscript (.user.js) using @require https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js that:
+Task: Write a complete Tampermonkey userscript (.user.js) using @require https://cdn.jsdelivr.net/npm/sploop.io-api@3.0.0/dist/sploop-api.global.js that:
 - [DESCRIBE YOUR MOD FEATURES HERE]`;
       await copyText(prompt, copyPromptBtn);
     });
   }
 
-  // 5. Built-in Sploop.io Game Data Explorer
+  // 5. Built-in Sploop.io Game Data Explorer (Real Sploop.io Wire IDs)
   const CATALOG = [
-    { id: 0, name: "Tool Hammer", type: "weapon", details: "DMG 25 · Range 65 · Speed 300ms" },
-    { id: 1, name: "Sword", type: "weapon", details: "DMG 35 · Range 95 · Speed 300ms" },
-    { id: 2, name: "Spear", type: "weapon", details: "DMG 44 · Range 135 · Speed 420ms" },
-    { id: 3, name: "Katana", type: "weapon", details: "DMG 40 · Range 115 · Speed 280ms" },
-    { id: 4, name: "Great Axe", type: "weapon", details: "DMG 35 · Range 85 · Speed 340ms" },
-    { id: 6, name: "Bow", type: "weapon", details: "DMG 25 · Range 450 · Cost: 4 wood" },
-    { id: 7, name: "Crossbow", type: "weapon", details: "DMG 35 · Range 520 · Cost: 5 wood" },
-    { id: 8, name: "Musket", type: "weapon", details: "DMG 50 · Range 600 · Cost: 10 stone" },
-    { id: 10, name: "Apple", type: "food", details: "Heals 20 HP · Cost: 10 food" },
-    { id: 11, name: "Cookie", type: "food", details: "Heals 40 HP · Cost: 15 food" },
-    { id: 12, name: "Wood Wall", type: "building", details: "Cost: 10 wood" },
-    { id: 13, name: "Castle Wall", type: "building", details: "Cost: 25 stone" },
-    { id: 14, name: "Spike", type: "building", details: "DMG 20 · Cost: 20 wood, 5 stone" },
-    { id: 15, name: "Hard Spike", type: "building", details: "DMG 35 · Cost: 30 wood, 10 stone" },
-    { id: 16, name: "Windmill", type: "building", details: "Cost: 50 wood, 10 stone" },
-    { id: 18, name: "Trap", type: "building", details: "Cost: 30 wood, 30 stone" },
-    { id: 19, name: "Boost Pad", type: "building", details: "Cost: 5 wood, 20 stone" },
-    { id: 20, name: "Turret", type: "building", details: "DMG 25 · Cost: 200 wood, 150 stone" },
+    { id: 0, name: "Tool Hammer", type: "weapon", details: "DMG 25 · Range 65 · Primary Slot" },
+    { id: 1, name: "Stone Sword", type: "weapon", details: "DMG 35 · Range 95 · Primary Slot" },
+    { id: 2, name: "Stone Spear", type: "weapon", details: "DMG 44 · Range 135 · Primary Slot" },
+    { id: 3, name: "Stone Axe", type: "weapon", details: "DMG 30 · Range 80 · Primary Slot" },
+    { id: 13, name: "Stick", type: "weapon", details: "DMG 10 · Range 70 · Primary Slot" },
+    { id: 17, name: "Katana", type: "weapon", details: "DMG 40 · Range 115 · Speed 280ms" },
+    { id: 28, name: "Naginata", type: "weapon", details: "DMG 46 · Range 140 · Speed 390ms" },
+    { id: 30, name: "Great Axe", type: "weapon", details: "DMG 35 · Range 85 · Speed 340ms" },
+    { id: 31, name: "Bat", type: "weapon", details: "DMG 32 · Range 90 · Speed 310ms" },
+    { id: 57, name: "Scythe", type: "weapon", details: "DMG 48 · Range 120 · Speed 360ms" },
+    { id: 4, name: "Musket", type: "weapon", details: "DMG 50 · Range 600 · Cost: 10 stone" },
+    { id: 11, name: "Shield", type: "weapon", details: "Secondary utility · Blocks damage" },
+    { id: 15, name: "Hammer", type: "weapon", details: "DMG 25 · Secondary structure breaker" },
+    { id: 26, name: "Bow", type: "weapon", details: "DMG 25 · Range 450 · Cost: 4 wood" },
+    { id: 27, name: "Crossbow", type: "weapon", details: "DMG 35 · Range 520 · Cost: 5 wood" },
+    { id: 50, name: "Pearl", type: "weapon", details: "Range 500 · Teleport secondary" },
+    { id: 10, name: "Apple", type: "food", details: "Heals 20 HP · Slot 2 · Cost: 10 food" },
+    { id: 12, name: "Cookie", type: "food", details: "Heals 40 HP · Slot 2 · Cost: 15 food" },
+    { id: 5, name: "Wood Wall", type: "building", details: "Slot 3 · Cost: 10 wood" },
+    { id: 7, name: "Castle Wall", type: "building", details: "Slot 3 · Cost: 25 stone" },
+    { id: 18, name: "Spike", type: "building", details: "DMG 20 · Slot 4 · Cost: 20 wood, 5 stone" },
+    { id: 20, name: "Hard Spike", type: "building", details: "DMG 35 · Slot 4 · Cost: 30 wood, 10 stone" },
+    { id: 14, name: "Windmill", type: "building", details: "Slot 5 · Cost: 50 wood, 10 stone" },
+    { id: 19, name: "Power Mill", type: "building", details: "Slot 5 · Cost: 100 wood, 20 stone" },
+    { id: 9, name: "Trap", type: "building", details: "Slot 7 · Cost: 30 wood, 30 stone" },
+    { id: 6, name: "Boost Pad", type: "building", details: "Slot 7 · Cost: 5 wood, 20 stone" },
+    { id: 8, name: "Platform", type: "building", details: "Slot 8 · Cost: 20 wood" },
+    { id: 16, name: "Cosy Bed", type: "building", details: "Slot 9 · Cost: 50 wood, 50 stone" },
+    { id: 22, name: "Turret", type: "building", details: "DMG 25 · Slot 10 · Cost: 200 wood, 150 stone" },
+    { id: 48, name: "Roof", type: "building", details: "Slot 8 · Cost: 30 wood, 15 stone" },
     { id: 1, name: "Bush Hat", type: "hat", details: "1,000 gold · camouflage" },
     { id: 2, name: "Berserker", type: "hat", details: "5,000 gold · damage_boost" },
     { id: 3, name: "Jungle Gear", type: "hat", details: "3,000 gold · water_speed, regen" },
@@ -177,8 +189,10 @@ Task: Write a complete Tampermonkey userscript (.user.js) using @require https:/
     { id: 6, name: "Immunity Gear", type: "hat", details: "6,000 gold · poison_immune, trap_resist" },
     { id: 7, name: "Boost Hat", type: "hat", details: "4,500 gold · move_speed" },
     { id: 8, name: "Apple Hat", type: "hat", details: "2,000 gold · passive_heal" },
-    { id: 9, name: "Demolist", type: "hat", details: "7,000 gold · building_damage" },
-    { id: 10, name: "Shadow Hat", type: "hat", details: "6,500 gold · stealth, speed" },
+    { id: 9, name: "Scuba Gear", type: "hat", details: "3,500 gold · river_speed" },
+    { id: 10, name: "Hood", type: "hat", details: "6,500 gold · stealth, speed" },
+    { id: 11, name: "Demolist", type: "hat", details: "7,000 gold · building_damage" },
+    { id: 12, name: "Pumpkin Hat", type: "hat", details: "5,000 gold · seasonal" },
   ];
 
   let activeCat = "all";
@@ -287,9 +301,9 @@ Task: Write a complete Tampermonkey userscript (.user.js) using @require https:/
 // @name         ${name}
 // @namespace    https://sploop.io/
 // @version      1.0.0
-// @description  Generated with sploop.io-api v2.1.0
+// @description  Generated with sploop.io-api v3.0.0
 // @match        *://sploop.io/*
-// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@2.1.0/dist/sploop-api.global.js
+// @require      https://cdn.jsdelivr.net/npm/sploop.io-api@3.0.0/dist/sploop-api.global.js
 // @grant        none
 // ==/UserScript==
 
