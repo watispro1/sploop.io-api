@@ -36,22 +36,29 @@ describe("ui", () => {
     expect(ctx.fillText).toHaveBeenCalled();
   });
 
-  it("HudManager mounts isolated widgets, updates metrics, shows toasts, and unmounts cleanly", () => {
+  it("HudManager mounts isolated Shadow DOM widgets, updates metrics, shows toasts, and unmounts cleanly", () => {
     const storage = new StorageManager("hud-test");
     const hud = new HudManager({ storage });
     hud.mount();
+    const host = document.querySelector("[data-sploop-hud]");
+    expect(host).not.toBeNull();
+    expect(host?.shadowRoot).not.toBeNull();
+    expect(hud.getRoot()).toBe(host?.shadowRoot);
+
     hud.enableWidget("fps");
     hud.enableWidget("ping");
     hud.update({ fps: 144, ping: 32, cpsLeft: 12, cpsRight: 0 });
-    expect(document.body.textContent).toContain("144");
-    expect(document.body.textContent).toContain("32");
+    // Isolated from light DOM
+    expect(document.body.textContent).not.toContain("144");
+    expect(hud.getRoot()?.textContent).toContain("144");
+    expect(hud.getRoot()?.textContent).toContain("32");
     hud.toast("Hello Sploop");
-    expect(document.body.textContent).toContain("Hello Sploop");
+    expect(hud.getRoot()?.textContent).toContain("Hello Sploop");
     hud.unmount();
     expect(document.querySelector("[data-sploop-hud]")).toBeNull();
   });
 
-  it("MenuBuilder persists toggle/slider/select controls via StorageManager and toggles visibility", () => {
+  it("MenuBuilder mounts in Shadow DOM, persists toggle/slider/select controls via StorageManager, and toggles visibility", () => {
     const storage = new StorageManager("menu-test");
     const menu = new MenuBuilder({ storage });
     const onChange = vi.fn();
@@ -65,11 +72,36 @@ describe("ui", () => {
     menu.mount();
     menu.open();
     expect(menu.isOpen()).toBe(true);
-    const checkbox = document.querySelector<HTMLInputElement>('[data-sploop-control="autoHeal"]');
+    const host = document.querySelector("[data-sploop-menu]");
+    expect(host?.shadowRoot).not.toBeNull();
+    expect(document.querySelector('[data-sploop-control="autoHeal"]')).toBeNull();
+    const checkbox = menu.getRoot()?.querySelector<HTMLInputElement>('[data-sploop-control="autoHeal"]');
     expect(checkbox).not.toBeNull();
     checkbox!.click();
     expect(storage.get("menu:autoHeal", false)).toBe(true);
     expect(onChange).toHaveBeenCalledWith(true);
+    menu.unmount();
+  });
+
+  it("HudManager and MenuBuilder support opting out of Shadow DOM via useShadowDom: false", () => {
+    const storage = new StorageManager("light-dom-test");
+    const hud = new HudManager({ storage, useShadowDom: false });
+    hud.mount();
+    hud.enableWidget("fps");
+    hud.update({ fps: 99 });
+    expect(document.querySelector("[data-sploop-hud]")?.shadowRoot).toBeNull();
+    expect(document.body.textContent).toContain("99");
+    hud.unmount();
+
+    const menu = new MenuBuilder({ storage, useShadowDom: false });
+    menu.addSection({
+      id: "s",
+      title: "S",
+      controls: [{ type: "toggle", key: "opt", label: "Opt", defaultValue: false }],
+    });
+    menu.mount();
+    menu.open();
+    expect(document.querySelector('[data-sploop-control="opt"]')).not.toBeNull();
     menu.unmount();
   });
 
@@ -105,7 +137,7 @@ describe("ui", () => {
     });
     menu.mount();
     menu.open();
-    const btn = document.querySelector<HTMLButtonElement>('[data-sploop-control="spike"]')!;
+    const btn = menu.getRoot()?.querySelector<HTMLButtonElement>('[data-sploop-control="spike"]')!;
     btn.click(); // starts listening on window
     menu.unmount();
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyG" }));
@@ -124,8 +156,8 @@ describe("ui", () => {
       stats: { kills: 5, deaths: 1, kdRatio: 5, currentStreak: 3 },
       coords: { x: 1234, y: 5678, nearbyCount: 4 },
     });
-    expect(document.body.textContent).toContain("5");
-    expect(document.body.textContent).toContain("1234");
+    expect(hud.getRoot()?.textContent).toContain("5");
+    expect(hud.getRoot()?.textContent).toContain("1234");
     hud.toast("Pending toast", { durationMs: 5000 });
     hud.resetPositions();
     hud.unmount();

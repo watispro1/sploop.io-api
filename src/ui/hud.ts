@@ -18,6 +18,8 @@ export interface HudMetrics {
 export interface HudManagerOptions {
   storage: StorageManager;
   theme?: HudTheme;
+  /** Isolate HUD inside an open Shadow DOM so game CSS cannot distort widgets (default: true). */
+  useShadowDom?: boolean;
 }
 
 const THEME_STYLES: Record<HudTheme, { bg: string; fg: string; border: string }> = {
@@ -28,8 +30,10 @@ const THEME_STYLES: Record<HudTheme, { bg: string; fg: string; border: string }>
 
 export class HudManager {
   private readonly storage: StorageManager;
+  private readonly useShadowDom: boolean;
   private theme: HudTheme;
-  private root: HTMLDivElement | null = null;
+  private host: HTMLDivElement | null = null;
+  private root: ShadowRoot | HTMLDivElement | null = null;
   private toastContainer: HTMLDivElement | null = null;
   private readonly widgets = new Map<HudWidgetId, HTMLDivElement>();
   private readonly widgetCleanups = new Map<HudWidgetId, () => void>();
@@ -38,20 +42,34 @@ export class HudManager {
 
   constructor(options: HudManagerOptions) {
     this.storage = options.storage;
+    this.useShadowDom = options.useShadowDom ?? true;
     this.theme = options.theme ?? this.storage.get<HudTheme>("hud:theme", "glass");
   }
 
+  getRoot(): ShadowRoot | HTMLDivElement | null {
+    return this.root;
+  }
+
   mount(): void {
-    if (typeof document === "undefined" || this.root) return;
-    const root = document.createElement("div");
-    root.setAttribute("data-sploop-hud", "true");
-    root.style.position = "fixed";
-    root.style.inset = "0";
-    root.style.pointerEvents = "none";
-    root.style.zIndex = "9995";
-    root.style.fontFamily = "Inter, system-ui, sans-serif";
-    document.body.appendChild(root);
+    if (typeof document === "undefined" || this.host) return;
+    const host = document.createElement("div");
+    host.setAttribute("data-sploop-hud", "true");
+    host.style.position = "fixed";
+    host.style.inset = "0";
+    host.style.pointerEvents = "none";
+    host.style.zIndex = "9995";
+    document.body.appendChild(host);
+    this.host = host;
+
+    const root: ShadowRoot | HTMLDivElement =
+      this.useShadowDom && typeof host.attachShadow === "function"
+        ? host.attachShadow({ mode: "open" })
+        : host;
     this.root = root;
+
+    const style = document.createElement("style");
+    style.textContent = `:host, * { box-sizing: border-box; font-family: Inter, system-ui, sans-serif; }`;
+    root.appendChild(style);
 
     const toasts = document.createElement("div");
     toasts.setAttribute("data-sploop-toasts", "true");
@@ -78,7 +96,8 @@ export class HudManager {
       cleanup();
     }
     this.widgetCleanups.clear();
-    this.root?.remove();
+    this.host?.remove();
+    this.host = null;
     this.root = null;
     this.toastContainer = null;
     this.widgets.clear();

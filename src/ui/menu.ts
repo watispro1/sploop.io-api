@@ -35,67 +35,88 @@ export interface MenuSection {
 export interface MenuBuilderOptions {
   storage: StorageManager;
   title?: string;
+  /** Isolate menu inside an open Shadow DOM so game CSS cannot break layout (default: true). */
+  useShadowDom?: boolean;
 }
 
 export class MenuBuilder {
   private readonly storage: StorageManager;
   private readonly title: string;
+  private readonly useShadowDom: boolean;
   private readonly sections: MenuSection[] = [];
-  private root: HTMLDivElement | null = null;
+  private host: HTMLDivElement | null = null;
+  private panel: HTMLDivElement | null = null;
+  private shadow: ShadowRoot | null = null;
   private openState = false;
   private activeCaptureCleanup: (() => void) | null = null;
 
   constructor(options: MenuBuilderOptions) {
     this.storage = options.storage;
     this.title = options.title ?? "SploopAPI Settings";
+    this.useShadowDom = options.useShadowDom ?? true;
+  }
+
+  getRoot(): ShadowRoot | HTMLDivElement | null {
+    return this.shadow ?? this.panel;
   }
 
   addSection(section: MenuSection): void {
     this.sections.push(section);
-    if (this.root) {
+    if (this.panel) {
       this.render();
     }
   }
 
   mount(): void {
-    if (typeof document === "undefined" || this.root) return;
-    const root = document.createElement("div");
-    root.setAttribute("data-sploop-menu", "true");
-    root.style.position = "fixed";
-    root.style.top = "50%";
-    root.style.left = "50%";
-    root.style.transform = "translate(-50%, -50%)";
-    root.style.width = "360px";
-    root.style.maxHeight = "75vh";
-    root.style.overflowY = "auto";
-    root.style.background = "rgba(18, 20, 28, 0.94)";
-    root.style.color = "#f3f4f6";
-    root.style.border = "1px solid rgba(255,255,255,0.14)";
-    root.style.borderRadius = "12px";
-    root.style.padding = "16px";
-    root.style.zIndex = "9999";
-    root.style.fontFamily = "Inter, system-ui, sans-serif";
-    root.style.display = this.openState ? "block" : "none";
-    document.body.appendChild(root);
-    this.root = root;
+    if (typeof document === "undefined" || this.host) return;
+    const host = document.createElement("div");
+    host.setAttribute("data-sploop-menu", "true");
+    document.body.appendChild(host);
+    this.host = host;
+
+    const container: ShadowRoot | HTMLDivElement =
+      this.useShadowDom && typeof host.attachShadow === "function"
+        ? (this.shadow = host.attachShadow({ mode: "open" }))
+        : host;
+
+    const panel = document.createElement("div");
+    panel.style.position = "fixed";
+    panel.style.top = "50%";
+    panel.style.left = "50%";
+    panel.style.transform = "translate(-50%, -50%)";
+    panel.style.width = "360px";
+    panel.style.maxHeight = "75vh";
+    panel.style.overflowY = "auto";
+    panel.style.background = "rgba(18, 20, 28, 0.94)";
+    panel.style.color = "#f3f4f6";
+    panel.style.border = "1px solid rgba(255,255,255,0.14)";
+    panel.style.borderRadius = "12px";
+    panel.style.padding = "16px";
+    panel.style.zIndex = "9999";
+    panel.style.fontFamily = "Inter, system-ui, sans-serif";
+    panel.style.display = this.openState ? "block" : "none";
+    container.appendChild(panel);
+    this.panel = panel;
     this.render();
   }
 
   unmount(): void {
     this.clearCapture();
-    this.root?.remove();
-    this.root = null;
+    this.host?.remove();
+    this.host = null;
+    this.panel = null;
+    this.shadow = null;
     this.openState = false;
   }
 
   open(): void {
     this.openState = true;
-    if (this.root) this.root.style.display = "block";
+    if (this.panel) this.panel.style.display = "block";
   }
 
   close(): void {
     this.openState = false;
-    if (this.root) this.root.style.display = "none";
+    if (this.panel) this.panel.style.display = "none";
   }
 
   toggle(): void {
@@ -113,16 +134,16 @@ export class MenuBuilder {
   }
 
   private render(): void {
-    if (!this.root || typeof document === "undefined") return;
+    if (!this.panel || typeof document === "undefined") return;
     this.clearCapture();
-    this.root.innerHTML = "";
+    this.panel.innerHTML = "";
 
     const header = document.createElement("div");
     header.style.fontWeight = "700";
     header.style.fontSize = "15px";
     header.style.marginBottom = "12px";
     header.textContent = this.title;
-    this.root.appendChild(header);
+    this.panel.appendChild(header);
 
     for (const section of this.sections) {
       const secEl = document.createElement("div");
@@ -138,7 +159,7 @@ export class MenuBuilder {
       for (const ctrl of section.controls) {
         secEl.appendChild(this.renderControl(ctrl));
       }
-      this.root.appendChild(secEl);
+      this.panel.appendChild(secEl);
     }
   }
 
