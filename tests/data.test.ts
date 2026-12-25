@@ -37,4 +37,33 @@ describe("data", () => {
     packets.reset();
     expect(packets.getOpcode("ATTACK")).toBe(originalAttack);
   });
+
+  it("exposes real Sploop.io weapon/hat/slot/entity IDs, upgrade paths, and 10k map biomes", async () => {
+    const mod = await import("../src/data/index.js");
+    const data = new mod.GameData();
+
+    expect(data.getItemByName("Katana")?.id).toBe(17);
+    expect(data.getItemByName("Naginata")?.id).toBe(28);
+    expect(data.getItemByName("Musket")?.id).toBe(4);
+    expect(data.getItemByName("Scythe")?.id).toBe(57);
+    expect(data.getItemByName("Sword")?.id).toBe(1); // alias for Stone Sword
+    expect(data.getHatByName("Scuba Gear")?.id).toBe(9);
+    expect(data.getHatByName("Demolist")?.id).toBe(11);
+    expect(data.getHatByName("Pumpkin Hat")?.id).toBe(12);
+
+    expect(mod.ItemSlot.SPIKE).toBe(4);
+    expect(mod.ItemSlot.TRAP).toBe(7);
+    expect(mod.Hats.BERSERKER).toBe(2);
+    expect(mod.Hats.SCUBA).toBe(9);
+    expect(mod.HAT_COOLDOWN_MS).toBe(1500);
+    expect(mod.RawEntityType.PLAYER).toBe(0);
+    expect(mod.RawEntityType.FIREBALL).toBe(29);
+    expect(mod.PRIMARY_WEAPON_IDS.has(17)).toBe(true);
+    expect(mod.SECONDARY_WEAPON_IDS.has(4)).toBe(true);
+    expect(mod.UPGRADE_PATHS.katana_musket).toContain(17);
+    expect(mod.getBiomeAt(1000)).toBe("snow");
+    expect(mod.getBiomeAt(5000)).toBe("plains");
+    expect(mod.getBiomeAt(8500)).toBe("river");
+    expect(mod.getBiomeAt(9500)).toBe("desert");
+  });
 });
